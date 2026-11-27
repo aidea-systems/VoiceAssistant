@@ -1,8 +1,8 @@
 # Landmark (`@va/tools-landmark`)
 
-The company pack (Part 14, decision 0018): Landmark's twelve curated read tools (projects,
+The company pack (Part 14, decision 0018): Landmark's thirteen curated read tools (projects,
 phases, subcontractors, cost classifications, contracts, payment status, unpaid invoices,
-payments, invoice and project financial summaries, the help base), called through Landmark's
+payments, invoice and project financial summaries, the help base, an entity's documents), called through Landmark's
 own `assistant-api` edge function as the Landmark user the caller is. Our side never holds a
 Landmark database credential and never reads a Landmark table: every call carries a 60 s signed
 assertion naming the caller's email, Landmark maps it to its own user, re-reads the role and
@@ -13,7 +13,7 @@ the live check waits for the function on Landmark's dev project (`REL-15`).**
 
 ```
 packages/tools-landmark/            @va/tools-landmark   tools-* → core (defineTool, log, types)
-├── manifest.json                   the committed snapshot of /manifest: twelve tools, Landmark's rules, a version hash
+├── manifest.json                   the committed snapshot of /manifest: thirteen tools, Landmark's rules, a version hash
 ├── scripts/pull-manifest.ts        pnpm --filter @va/tools-landmark manifest:pull  (LANDMARK_API_URL + LANDMARK_ASSISTANT_SECRET)
 ├── src/manifest.ts                 the manifest schema, loadManifest, parseManifest (refuses a hand edit), manifestVersion
 ├── src/assertion.ts                signAssertion: HS256, iss va, aud landmark-assistant-api, sub, 60 s, jti
@@ -107,7 +107,7 @@ request asks Landmark for a list endpoint, which makes this one call
 (`docs/requests/landmark-latency-request.md`).
 
 When the pack is registered, the worker's spoken allowlist drops the demo catalogue
-(`voiceAllowlist(true)`: the mail tools and the twelve), so the catalogue block leaves the prompt
+(`voiceAllowlist(true)`: the mail tools and the thirteen), so the catalogue block leaves the prompt
 too: every tool the caller may reach costs the model deliberation before its first call.
 
 ## The manifest
@@ -124,9 +124,10 @@ a deviation from this repo's tool rule accepted because the model reads them nex
 own rules; a change is an ask to Landmark, not an edit here. The snapshot of 2026-11-09 was
 assembled from Landmark's `feat/assistant-api` branch (commit `1eeccd03`) the same way the
 function computes it, because the function was not deployed yet; the first pull replaces it and
-should show no diff. The version at the time: `ad40be62…`.
+should show no diff. The version at the time: `ad40be62…`; then `6a9b191f…` (2026-11-12) and `aac66994…` (2026-11-27,
+the document list).
 
-The twelve, their Landmark roles, all read-only and all on voice:
+The thirteen, their Landmark roles, all read-only and all on voice:
 
 | Tool                               | Landmark roles                    |
 | ---------------------------------- | --------------------------------- |
@@ -142,6 +143,7 @@ The twelve, their Landmark roles, all read-only and all on voice:
 | `get_invoice_summary`              | Director, Accounting              |
 | `get_project_financial_summary`    | Director, Accounting              |
 | `search_help`                      | all five                          |
+| `list_documents_for_entity`        | all five                          |
 
 ## Documents (Part 15)
 
@@ -149,9 +151,8 @@ Decision 0020: a Cognilion document can be attached to an email the assistant se
 `list_documents_for_entity` (metadata of one entity's files, newest first; on voice five with
 the total) joins `REVIEWED_TOOLS`, with **our description** (`DESCRIPTION_OVERRIDES`: Landmark's
 points at `get_document_download_link`, a chat card in Landmark's own UI that the assistant does
-not have). It reaches the model, and the worker's allowlist, only after the manifest is pulled
-from the Landmark deploy that exposes it (`docs/requests/landmark-documents-request.md`); until
-then the snapshot has the twelve and `L14` pins the difference.
+not have). Landmark exposed it on LandmarkDev on 2026-11-27 (`docs/requests/landmark-documents-request.md`);
+the snapshot pulled that day (version `aac66994…`) carries it, and the worker's allowlist names it.
 
 `createLandmark(config)` returns `{ pack, documents }`, sharing a `ListedDocuments`: the ids
 `list_documents_for_entity` returned to each user (as the model got them, so on voice the five
@@ -193,7 +194,7 @@ changes where the pack is on, and the voice bench is re-run after the live check
 | `LANDMARK_ASSISTANT_SECRET` | api, voice | `openssl rand -base64 48`; the same value as Landmark's function secret `ASSISTANT_API_SECRET`     |
 
 Both or none, in both processes: without them the pack is not registered, so the model has
-neither its tools nor its rules. The worker's spoken allowlist gains the twelve when the pack is
+neither its tools nor its rules. The worker's spoken allowlist gains the thirteen when the pack is
 registered (`voiceAllowlist(true)` in `apps/voice/src/tools.ts`). Rotation: a new value in all
 three stores, restart; between the first and the last the Landmark tools answer
 `landmark_unavailable`.

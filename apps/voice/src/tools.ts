@@ -37,13 +37,16 @@ const SPOKEN_TOOLS = [
   'flag_mail',
 ] as const
 
-// Landmark's twelve (Part 14), written out here like every other spoken tool: every one is
+// Landmark's thirteen (Part 14, the document list from Part 15), written out here like every other spoken tool: every one is
 // read-only in Landmark's own catalogue and on the v1 list its voice plan chose; on `voice`
 // Landmark clamps the data (at most five items per list with the total, text clipped to 200
 // characters) and the pack clamps again on its side; the ids kept for chaining are never spoken
 // (the pack's rules). The pack hides what Landmark's role may not call (`/me`), and the phone
-// sends `channel: voice` like the in-app call. A thirteenth Landmark tool reaches a call only
-// by being added here and to the pack's reviewed list (`W45` pins both lists to each other).
+// sends `channel: voice` like the in-app call. list_documents_for_entity (Part 15, decision
+// 0020): metadata of one entity's files, at most five with the total, names clipped to 200
+// characters, ids for chaining only; a caller attaches one to a reply, and only a file heard
+// here can be attached (`ListedDocuments`). Another Landmark tool reaches a call only by being
+// added here and to the pack's reviewed list (`W45` pins both lists to each other).
 export const LANDMARK_SPOKEN_TOOLS = [
   'search_projects',
   'get_project_details',
@@ -57,6 +60,7 @@ export const LANDMARK_SPOKEN_TOOLS = [
   'get_invoice_summary',
   'get_project_financial_summary',
   'search_help',
+  'list_documents_for_entity',
 ] as const
 
 /** One list for the two spoken channels: the phone (Part 11) hears exactly what the in-app
@@ -70,7 +74,7 @@ export const VOICE_ALLOWLIST: ChannelAllowlist = {
 const DEMO_SPOKEN_TOOLS = ['search_items', 'get_item'] as const
 
 /** The spoken allowlist of a process: the base list, or, when the Landmark pack is registered,
- * the mail tools and Landmark's twelve without the demo catalogue (an allowlist may not name an
+ * the mail tools and Landmark's thirteen without the demo catalogue (an allowlist may not name an
  * unregistered tool; and every tool a caller may reach costs the model deliberation before its
  * first call, measured 2026-11-11, so a demo catalogue has no place next to the company's data). */
 export function voiceAllowlist(withLandmark: boolean): ChannelAllowlist {

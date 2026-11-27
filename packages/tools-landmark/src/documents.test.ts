@@ -1,6 +1,5 @@
-// L19–L22: Cognilion documents (Part 15, decision 0020). `list_documents_for_entity` through the
-// loop against a snapshot that carries it (the committed one gains it with the next pull), with
-// our description; `createLandmarkDocuments` against the fake's `/documents/<id>[/content]`:
+// L19–L24: Cognilion documents (Part 15, decision 0020). `list_documents_for_entity` through the
+// loop from the committed snapshot (pulled 2026-11-27), with our description; `createLandmarkDocuments` against the fake's `/documents/<id>[/content]`:
 // Landmark's rule decides visibility, sizes are refused before a download, the bytes are bounded
 // on this side too, and no log line carries a file name or an address.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -19,19 +18,21 @@ import {
   USERS,
 } from '@va/core/test'
 
-import { DOCUMENT_TOOL, FakeLandmark, MANIFEST_WITH_DOCUMENTS } from '../test/fake-landmark.js'
+import { FakeLandmark } from '../test/fake-landmark.js'
 import {
   createLandmark,
   createLandmarkDocuments,
   createLandmarkPack,
   LISTED_TTL_MS,
   ListedDocuments,
+  MANIFEST,
   DESCRIPTION_OVERRIDES,
   fileNameOf,
   mimeOf,
 } from './index.js'
 
-const manifest = MANIFEST_WITH_DOCUMENTS
+const manifest = MANIFEST
+const DOCUMENT_TOOL = MANIFEST.tools.find((t) => t.name === 'list_documents_for_entity')!
 const landmark = new FakeLandmark(manifest)
 let now = new Date('2026-11-27T10:00:00Z')
 const LIST: readonly string[] = manifest.tools.map((t) => t.name)

@@ -25,6 +25,7 @@ import { FakeLandmark, clamp } from '../test/fake-landmark.js'
 import {
   ASSERTION_TTL_S,
   createLandmarkPack,
+  DESCRIPTION_OVERRIDES,
   LANDMARK_RULES_HR,
   LANDMARK_TOOLS,
   LANDMARK_VOICE_TOOLS,
@@ -106,10 +107,10 @@ beforeEach(() => {
 })
 
 describe('@va/tools-landmark', () => {
-  it("L01 the pack: the twelve read tools from the snapshot, every one strict with described properties and the manifest's own schema; Landmark's rules then ours; the snapshot's version matches its body", () => {
+  it("L01 the pack: the thirteen read tools from the snapshot, every one strict with described properties and the manifest's own schema; Landmark's rules then ours; the snapshot's version matches its body", () => {
     const p = pack()
     expect(p.tools.map((t) => t.name)).toEqual(LANDMARK_TOOLS)
-    expect(LANDMARK_TOOLS).toHaveLength(12)
+    expect(LANDMARK_TOOLS).toHaveLength(13)
     expect(LANDMARK_VOICE_TOOLS).toEqual(LANDMARK_TOOLS)
     for (const def of p.tools) {
       expect(def.readOnly, def.name).toBe(true)
@@ -117,7 +118,10 @@ describe('@va/tools-landmark', () => {
       expect(def.requiredRoles).toEqual(['admin', 'member'])
       const source = MANIFEST.tools.find((t) => t.name === def.name)!
       expect(def.inputSchema).toEqual(source.input_schema)
-      expect(def.description).toBe(source.description)
+      // Landmark's text, except where this repository wrote its own (`DESCRIPTION_OVERRIDES`).
+      expect(def.description).toBe(
+        DESCRIPTION_OVERRIDES[def.name as keyof typeof DESCRIPTION_OVERRIDES] ?? source.description,
+      )
       const tool = toAnthropicTool(def)
       expect(tool.strict).toBe(true)
       const schema = tool.input_schema as {
@@ -172,7 +176,7 @@ describe('@va/tools-landmark', () => {
       expect(call!.headers.get('content-type')).toBe('application/json')
       expect(sentToModel(run, 0)).toEqual({ projects: [SAVSKA], count: 1 })
       expect(run.sink.toolResults[0]!.isError).toBe(false)
-      // The gate was read once, as the caller, and the Director sees all twelve.
+      // The gate was read once, as the caller, and the Director sees all thirteen.
       expect(meCalls()).toHaveLength(1)
       expect(meCalls()[0]!.sub).toBe(USERS.member.email)
       expect(anthropic.calls[0]!.body.tools!.map((t) => t.name)).toEqual([...LANDMARK_TOOLS].sort())
@@ -265,7 +269,7 @@ describe('@va/tools-landmark', () => {
   )
 
   scenario(
-    "L06 Landmark's role gate: Sales sees seven tools on chat, a finance tool is not advertised and is refused at dispatch as not_permitted_for_user; forced past the gate, Landmark answers 403 and the model reads landmark_forbidden",
+    "L06 Landmark's role gate: Sales sees eight tools on chat, a finance tool is not advertised and is refused at dispatch as not_permitted_for_user; forced past the gate, Landmark answers 403 and the model reads landmark_forbidden",
     async () => {
       const ctx = await authAs('admin') // mapped as Sales in Landmark
       anthropic.script(
@@ -275,7 +279,7 @@ describe('@va/tools-landmark', () => {
       const run = await runChat(ctx, 'x', { packs: [pack()], allowlist: ALLOWLIST, allowed: true })
       const advertised = anthropic.calls[0]!.body.tools!.map((t) => t.name)
       expect(advertised).toEqual(landmark.toolsFor('Sales', 'chat').sort())
-      expect(advertised).toHaveLength(7)
+      expect(advertised).toHaveLength(8)
       expect(advertised).not.toContain('get_invoice_summary')
       expect(run.sink.toolResults[0]).toMatchObject({
         isError: true,
@@ -542,9 +546,7 @@ describe('@va/tools-landmark', () => {
         }),
       ),
     ).toThrow(/rows\.type/)
-    // The reviewed list leads the snapshot by list_documents_for_entity (Part 15) until the
-    // manifest is pulled from Landmark's deploy; then the two are equal again.
-    expect([...REVIEWED_TOOLS]).toEqual([...LANDMARK_TOOLS, 'list_documents_for_entity'])
+    expect(REVIEWED_TOOLS).toEqual(LANDMARK_TOOLS)
     expect(schemaProblem(tool.input_schema)).toBeNull()
   })
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { answer, callTools, toolUse } from '@va/core/test'
 import type { TokenStore } from '@va/integrations'
 import { LANDMARK_TOOLS } from '@va/tools-landmark'
-import { FakeLandmark, MANIFEST_WITH_DOCUMENTS } from '@va/tools-landmark/test'
+import { FakeLandmark } from '@va/tools-landmark/test'
 import { installMailbox } from '@va/tools-mail/test'
 
 import { landmarkConfig, parseApiEnv } from '../src/env.js'
@@ -23,7 +23,7 @@ const appWithLandmark = () =>
 
 describe('the Landmark pack in the API', () => {
   scenario(
-    'LA01 a Director asks on chat: /me once as the caller, the twelve advertised beside the demo and mail tools, the call posted with channel chat, the result streamed',
+    'LA01 a Director asks on chat: /me once as the caller, the thirteen advertised beside the demo and mail tools, the call posted with channel chat, the result streamed',
     async () => {
       landmark.reset()
       landmark.mapUser(USERS.member.email, { role: 'Director' })
@@ -80,8 +80,8 @@ describe('the Landmark pack in the API', () => {
   scenario(
     "LA04 a chat mail with a Cognilion document: the confirm card names the file and its size, and after the yes Graph's sendMail carries Landmark's bytes, read as the caller",
     async () => {
-      // The snapshot the next pull brings: the model lists the contract's files first.
-      const landmark = new FakeLandmark(MANIFEST_WITH_DOCUMENTS)
+      // The model lists the contract's files first: only a listed document may be attached.
+      landmark.reset()
       landmark.mapUser(USERS.member.email, { role: 'Director' })
       const DOC = '33333333-3333-4333-8333-333333333333'
       const PDF = new TextEncoder().encode('%PDF-1.7 ugovor')
@@ -102,7 +102,6 @@ describe('the Landmark pack in the API', () => {
             url: landmark.url,
             secret: landmark.secret,
             fetch: landmark.fetch,
-            manifest: MANIFEST_WITH_DOCUMENTS,
           },
           { graphFetch: graphFake.fetch, refStart: 1 },
         ),

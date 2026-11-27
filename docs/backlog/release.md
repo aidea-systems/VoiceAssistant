@@ -11,7 +11,8 @@ three sets of checks) and says how to paste the results back.
 
 - [ ] REL-19 · decision 0020: Cognilion attachments live. Order: (1) David runs
       `docs/requests/landmark-documents-request.md` in the Landmark repo and deploys
-      `assistant-api` to Landmark **dev** (`nxvbglegqcgxlxvyfuht`) only; (2) here,
+      `assistant-api` to Landmark **dev** (`nxvbglegqcgxlxvyfuht`) only (done 2026-11-27, manifest `aac66994…`); (2) here (done
+      2026-11-27 on `feat/cognilion-attachments`),
       `pnpm --filter @va/tools-landmark manifest:pull` against dev, review the diff (thirteen tools,
       `list_documents_for_entity` with `voice: true`), set `L14`'s pin back to equality, add the
       name to `LANDMARK_SPOKEN_TOOLS` in `apps/voice/src/tools.ts` (`W45`), commit; (3) deploy.

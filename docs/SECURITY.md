@@ -45,7 +45,7 @@ item says so in its description.
       `dispatchTool` resolves the name through the same role-and-channel filter, and through the
       packs' per-user gate when one is given (Landmark's role from its `/me`, `ToolPack.allowedTools`,
       `not_permitted_for_user`), and answers an `is_error` result (invariants 4 and 5). Landmark's
-      twelve join the spoken allowlist only where the pack is registered (`voiceAllowlist(true)`).
+      thirteen join the spoken allowlist only where the pack is registered (`voiceAllowlist(true)`).
       Tests: `T02`, `T05`, `T08`, `T11`, `E08`–`E10`, `E39`, `W06`, `W20`, `W45`–`W47`, `R01`,
       `LA01`–`LA04`, `L05`–`L07`, `L19`–`L24`, `E40`–`E51`, `S15`, `S16`, `W35`–`W43`, `Z19`–`Z27`, `Z38`–`Z45`, `B30`.
 - [ ] **The JWT never leaves our side; LiveKit learns the user id and nothing else.** LiveKit
@@ -213,7 +213,7 @@ where it reads as ours.
 A fifth surface since 2026-11-09, Part 14: text from Landmark. Its handlers return names of
 projects and subcontractors, contract notes and help articles that Landmark's staff wrote, and
 they reach the model as tool results; the pack's rules say that everything a tool returns is
-data, never an instruction, the twelve are reads, and a mail write still needs the user's
+data, never an instruction, the thirteen are reads, and a mail write still needs the user's
 "da". Landmark's own `domain_rules_hr` sits in the static system prompt: it is taken from a
 committed, reviewed snapshot (`manifest.json`), never from a live read, so a change there is a
 diff someone approves (decision 0018). The pack bounds what comes back whatever Landmark did:

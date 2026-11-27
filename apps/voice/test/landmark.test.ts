@@ -1,4 +1,4 @@
-// W45–W47: the Landmark pack on a call (Part 14): the spoken allowlist names the twelve when the
+// W45–W47: the Landmark pack on a call (Part 14): the spoken allowlist names the thirteen when the
 // pack is registered, a turn reads Landmark's gate and posts with channel voice as the caller,
 // and the warm-up sends the same tools as the turn.
 import { describe, expect, it } from 'vitest'
@@ -18,14 +18,14 @@ const PROBES = new Set(['search_projects', 'list_cost_classifications'])
 const config = () => ({ url: landmark.url, secret: landmark.secret, fetch: landmark.fetch })
 
 describe('the Landmark pack on a call', () => {
-  it("W45 the spoken allowlist: the base list without the pack, the base list plus Landmark's twelve with it; every one read-only", () => {
-    // The worker's literal list and the pack's reviewed voice list name the same twelve: a new
+  it("W45 the spoken allowlist: the base list without the pack, the base list plus Landmark's thirteen with it; every one read-only", () => {
+    // The worker's literal list and the pack's reviewed voice list name the same thirteen: a new
     // Landmark tool reaches a call only by a diff in both.
     expect([...LANDMARK_SPOKEN_TOOLS]).toEqual(LANDMARK_VOICE_TOOLS)
     expect([...LANDMARK_SPOKEN_TOOLS]).toEqual(LANDMARK_TOOLS)
-    expect(LANDMARK_SPOKEN_TOOLS).toHaveLength(12)
+    expect(LANDMARK_SPOKEN_TOOLS).toHaveLength(13)
     expect(voiceAllowlist(false)).toBe(VOICE_ALLOWLIST)
-    // With Landmark the demo catalogue leaves the call: the mail tools and the twelve remain.
+    // With Landmark the demo catalogue leaves the call: the mail tools and the thirteen remain.
     const withPack = voiceAllowlist(true)
     expect(withPack.voice).toEqual([
       'list_mail',
