@@ -18,7 +18,7 @@ paths:
 - **Reaching voice:** a tool reaches voice only by editing `VOICE_ALLOWLIST` in
   `apps/voice/src/tools.ts` (the app composes the packs; core names no pack's tools), and the
   diff (commit message or PR) says why its output is safe to read aloud. The Landmark pack's
-  twelve join through `voiceAllowlist(true)` when that pack is registered.
+  thirteen join through `voiceAllowlist(true)` when that pack is registered.
 - **A pack that fronts another system's gate** (Landmark's roles) adds `allowedTools(ctx,
 channel, signal)`: the registry applies its answer at advertisement and at dispatch; the pack
   caches it for at most 60 s per user.

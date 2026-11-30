@@ -7,7 +7,7 @@
 import { type ChannelAllowlist, ToolRegistry } from '@va/core'
 import type { TokenStore } from '@va/integrations'
 import { demoPack } from '@va/tools-demo'
-import { createLandmarkPack, type LandmarkPackConfig } from '@va/tools-landmark'
+import { createLandmark, type LandmarkPackConfig } from '@va/tools-landmark'
 import { createMailPack } from '@va/tools-mail'
 
 import { mailTokenProvider } from './mail.js'
@@ -23,7 +23,9 @@ import { mailTokenProvider } from './mail.js'
 // The two mail writes (Part 13c), each `confirmation: 'required'`: nothing is sent or flagged
 // until the caller's "da", decided in code from a closed set (answers.ts); the preview is read
 // out verbatim before the model asks (VOICE-19); a reply goes only to the message's sender, never
-// a Reply-To, and no address is spoken.
+// a Reply-To, and no address is spoken. A reply may carry one Cognilion document (Part 15,
+// decision 0020) when Landmark is registered: the preview read out names the file and its size,
+// and the bytes go to Graph only after the "da".
 const SPOKEN_TOOLS = [
   'search_items',
   'get_item',
@@ -35,13 +37,16 @@ const SPOKEN_TOOLS = [
   'flag_mail',
 ] as const
 
-// Landmark's twelve (Part 14), written out here like every other spoken tool: every one is
+// Landmark's thirteen (Part 14, the document list from Part 15), written out here like every other spoken tool: every one is
 // read-only in Landmark's own catalogue and on the v1 list its voice plan chose; on `voice`
 // Landmark clamps the data (at most five items per list with the total, text clipped to 200
 // characters) and the pack clamps again on its side; the ids kept for chaining are never spoken
 // (the pack's rules). The pack hides what Landmark's role may not call (`/me`), and the phone
-// sends `channel: voice` like the in-app call. A thirteenth Landmark tool reaches a call only
-// by being added here and to the pack's reviewed list (`W45` pins both lists to each other).
+// sends `channel: voice` like the in-app call. list_documents_for_entity (Part 15, decision
+// 0020): metadata of one entity's files, at most five with the total, names clipped to 200
+// characters, ids for chaining only; a caller attaches one to a reply, and only a file heard
+// here can be attached (`ListedDocuments`). Another Landmark tool reaches a call only by being
+// added here and to the pack's reviewed list (`W45` pins both lists to each other).
 export const LANDMARK_SPOKEN_TOOLS = [
   'search_projects',
   'get_project_details',
@@ -55,6 +60,7 @@ export const LANDMARK_SPOKEN_TOOLS = [
   'get_invoice_summary',
   'get_project_financial_summary',
   'search_help',
+  'list_documents_for_entity',
 ] as const
 
 /** One list for the two spoken channels: the phone (Part 11) hears exactly what the in-app
@@ -68,7 +74,7 @@ export const VOICE_ALLOWLIST: ChannelAllowlist = {
 const DEMO_SPOKEN_TOOLS = ['search_items', 'get_item'] as const
 
 /** The spoken allowlist of a process: the base list, or, when the Landmark pack is registered,
- * the mail tools and Landmark's twelve without the demo catalogue (an allowlist may not name an
+ * the mail tools and Landmark's thirteen without the demo catalogue (an allowlist may not name an
  * unregistered tool; and every tool a caller may reach costs the model deliberation before its
  * first call, measured 2026-11-11, so a demo catalogue has no place next to the company's data). */
 export function voiceAllowlist(withLandmark: boolean): ChannelAllowlist {
@@ -89,10 +95,14 @@ export function createRegistry(
   landmark: LandmarkPackConfig | null = null,
   graphFetch?: typeof fetch,
 ): ToolRegistry {
+  // The pack and the mail pack's document source share which documents each user was shown.
+  const lm = landmark ? createLandmark(landmark) : null
   const mail = createMailPack({
     token: mailTokenProvider(tokens),
     ...(graphFetch ? { fetch: graphFetch } : {}),
+    // Attachments from Cognilion (Part 15): the documents come from Landmark, as the caller.
+    ...(lm ? { documents: lm.documents } : {}),
   })
-  const packs = [demoPack, mail, ...(landmark ? [createLandmarkPack(landmark)] : [])]
+  const packs = [demoPack, mail, ...(lm ? [lm.pack] : [])]
   return new ToolRegistry(packs, voiceAllowlist(landmark !== null))
 }

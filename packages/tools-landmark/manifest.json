@@ -1,5 +1,5 @@
 {
-  "version": "6a9b191f7ce7b27c7ae8c0815ca98ffc27236a221663f399cf02b6b7d14794af",
+  "version": "aac6699410281a8df81f05d9bd056a565e96c4f80f2b3bdbf5021cce32f7c6d8",
   "tools": [
     {
       "name": "search_projects",
@@ -283,6 +283,45 @@
           }
         },
         "required": ["query"],
+        "additionalProperties": false
+      },
+      "roles": ["Director", "Accounting", "Sales", "Supervision", "Investment"],
+      "voice": true
+    },
+    {
+      "name": "list_documents_for_entity",
+      "description": "List files attached to a single entity in the platform — typically a contract, project, subcontractor, or apartment unit. Use this when the user asks for \"the document\", \"the contract file\", \"the attached invoice\", or any phrasing that refers to a file already in the system (not a new report). Returns metadata only: id, file_name, mime_type, file_size, category, uploaded_at. To deliver one of the listed files to the user, pass its `id` to `get_document_download_link`.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "entity_type": {
+            "type": "string",
+            "enum": [
+              "project",
+              "phase",
+              "subcontractor",
+              "contract",
+              "unit",
+              "customer",
+              "credit",
+              "company"
+            ],
+            "description": "The kind of entity whose attached documents to list. \"unit\" maps to apartments."
+          },
+          "entity_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID of the entity, obtained from a prior search tool (e.g. `list_contracts`, `search_projects`)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Maximum number of document rows to return."
+          }
+        },
+        "required": ["entity_type", "entity_id"],
         "additionalProperties": false
       },
       "roles": ["Director", "Accounting", "Sales", "Supervision", "Investment"],

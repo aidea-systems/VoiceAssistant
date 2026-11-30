@@ -1,8 +1,8 @@
 # Landmark (`@va/tools-landmark`)
 
-The company pack (Part 14, decision 0018): Landmark's twelve curated read tools (projects,
+The company pack (Part 14, decision 0018): Landmark's thirteen curated read tools (projects,
 phases, subcontractors, cost classifications, contracts, payment status, unpaid invoices,
-payments, invoice and project financial summaries, the help base), called through Landmark's
+payments, invoice and project financial summaries, the help base, an entity's documents), called through Landmark's
 own `assistant-api` edge function as the Landmark user the caller is. Our side never holds a
 Landmark database credential and never reads a Landmark table: every call carries a 60 s signed
 assertion naming the caller's email, Landmark maps it to its own user, re-reads the role and
@@ -13,15 +13,17 @@ the live check waits for the function on Landmark's dev project (`REL-15`).**
 
 ```
 packages/tools-landmark/            @va/tools-landmark   tools-* → core (defineTool, log, types)
-├── manifest.json                   the committed snapshot of /manifest: twelve tools, Landmark's rules, a version hash
+├── manifest.json                   the committed snapshot of /manifest: thirteen tools, Landmark's rules, a version hash
 ├── scripts/pull-manifest.ts        pnpm --filter @va/tools-landmark manifest:pull  (LANDMARK_API_URL + LANDMARK_ASSISTANT_SECRET)
 ├── src/manifest.ts                 the manifest schema, loadManifest, parseManifest (refuses a hand edit), manifestVersion
 ├── src/assertion.ts                signAssertion: HS256, iss va, aud landmark-assistant-api, sub, 60 s, jti
 ├── src/subject.ts                  subjectOf: who may be signed for (confirmed, not banned, same address), from ctx.auth, no read
-├── src/reviewed.ts                 REVIEWED_TOOLS: the twelve names this repo accepts from a manifest; MAX_LIMIT, MAX_INPUT_CHARS
+├── src/reviewed.ts                 REVIEWED_TOOLS: the names this repo accepts from a manifest; DESCRIPTION_OVERRIDES; MAX_LIMIT, MAX_INPUT_CHARS
 ├── src/projects-context.ts         ProjectsContext: the caller's projects as the per-user block, four probes once per call, 5 min
 ├── src/clamp.ts                    clampForVoice, clipText: the voice clamps applied here too; refusal text bounded
-├── src/client.ts                   createLandmarkClient: POST /me, /manifest, /tools/<name>; LandmarkError
+├── src/client.ts                   createLandmarkClient: POST /me, /manifest, /tools/<name>, /documents/<id>[/content]; LandmarkError
+├── src/documents.ts                createLandmarkDocuments: describe / fetch a listed document as the caller, for the mail pack (Part 15)
+├── src/listed.ts                   ListedDocuments: which document ids each user was shown, 30 min
 ├── src/access.ts                   LandmarkAccess: call (every outcome as what the model reads), allowedTools (/me, 60 s)
 ├── src/tools.ts                    one defineTool per manifest tool: zod from the JSON Schema, the schema advertised as is
 ├── src/rules.hr.ts                 LANDMARK_RULES_HR, the pack's own prompt rules (after Landmark's)
@@ -105,7 +107,7 @@ request asks Landmark for a list endpoint, which makes this one call
 (`docs/requests/landmark-latency-request.md`).
 
 When the pack is registered, the worker's spoken allowlist drops the demo catalogue
-(`voiceAllowlist(true)`: the mail tools and the twelve), so the catalogue block leaves the prompt
+(`voiceAllowlist(true)`: the mail tools and the thirteen), so the catalogue block leaves the prompt
 too: every tool the caller may reach costs the model deliberation before its first call.
 
 ## The manifest
@@ -122,9 +124,10 @@ a deviation from this repo's tool rule accepted because the model reads them nex
 own rules; a change is an ask to Landmark, not an edit here. The snapshot of 2026-11-09 was
 assembled from Landmark's `feat/assistant-api` branch (commit `1eeccd03`) the same way the
 function computes it, because the function was not deployed yet; the first pull replaces it and
-should show no diff. The version at the time: `ad40be62…`.
+should show no diff. The version at the time: `ad40be62…`; then `6a9b191f…` (2026-11-12) and `aac66994…` (2026-11-27,
+the document list).
 
-The twelve, their Landmark roles, all read-only and all on voice:
+The thirteen, their Landmark roles, all read-only and all on voice:
 
 | Tool                               | Landmark roles                    |
 | ---------------------------------- | --------------------------------- |
@@ -140,6 +143,39 @@ The twelve, their Landmark roles, all read-only and all on voice:
 | `get_invoice_summary`              | Director, Accounting              |
 | `get_project_financial_summary`    | Director, Accounting              |
 | `search_help`                      | all five                          |
+| `list_documents_for_entity`        | all five                          |
+
+## Documents (Part 15)
+
+Decision 0020: a Cognilion document can be attached to an email the assistant sends.
+`list_documents_for_entity` (metadata of one entity's files, newest first; on voice five with
+the total) joins `REVIEWED_TOOLS`, with **our description** (`DESCRIPTION_OVERRIDES`: Landmark's
+points at `get_document_download_link`, a chat card in Landmark's own UI that the assistant does
+not have). Landmark exposed it on LandmarkDev on 2026-11-27 (`docs/requests/landmark-documents-request.md`);
+the snapshot pulled that day (version `aac66994…`) carries it, and the worker's allowlist names it.
+
+`createLandmark(config)` returns `{ pack, documents }`, sharing a `ListedDocuments`: the ids
+`list_documents_for_entity` returned to each user (as the model got them, so on voice the five
+heard), for 30 minutes, at most 500 per user. `documents` (`createLandmarkDocuments`) answers
+`not_found` without a request for any other id, so a document id written into an email opens
+nothing (the security review of 2026-11-27). It is not a tool: the apps hand it to the mail
+pack (`MailPackConfig.documents`), which never imports this package. JSON answers are bounded
+while read (`L24`), not only by `Content-Length`.
+
+| Method                                         | Route                                          | Answer                                 |
+| ---------------------------------------------- | ---------------------------------------------- | -------------------------------------- |
+| `describe(ctx, id, signal, requestId?)`        | `POST /documents/<id>` `{}`                    | `{ name, mime, size }` or `{ error }`  |
+| `fetch(ctx, id, maxBytes, signal, requestId?)` | `POST /documents/<id>/content` `{ max_bytes }` | `{ name, mime, bytes }` or `{ error }` |
+
+Who may see a document is Landmark's rule, the one its `get_document_download_link` applies
+(Director and Accounting every document; anyone else one attached to an entity their RLS shows
+them; an unattached one finance only). The three reasons: `not_found` (hidden, missing, a bad
+id, an unmapped or unsignable caller: one answer for all), `too_large` (Landmark's 413 on the
+row's size before any download, or more than `maxBytes` arriving: the body is read with a cap,
+never whole), `unavailable` (anything else). The name comes from `Content-Disposition`
+(`filename*` first; separators and control characters dropped), the type from `Content-Type`
+(octet-stream when it has no type shape). Logs: the route, the document id, the byte count and
+the time; never the name or a byte.
 
 ## Prompt
 
@@ -158,7 +194,7 @@ changes where the pack is on, and the voice bench is re-run after the live check
 | `LANDMARK_ASSISTANT_SECRET` | api, voice | `openssl rand -base64 48`; the same value as Landmark's function secret `ASSISTANT_API_SECRET`     |
 
 Both or none, in both processes: without them the pack is not registered, so the model has
-neither its tools nor its rules. The worker's spoken allowlist gains the twelve when the pack is
+neither its tools nor its rules. The worker's spoken allowlist gains the thirteen when the pack is
 registered (`voiceAllowlist(true)` in `apps/voice/src/tools.ts`). Rotation: a new value in all
 three stores, restart; between the first and the last the Landmark tools answer
 `landmark_unavailable`.
@@ -183,7 +219,7 @@ three stores, restart; between the first and the last the Landmark tools answer
 ## Scripts and tests
 
 ```sh
-pnpm --filter @va/tools-landmark test             # L01–L15 against the fake
+pnpm --filter @va/tools-landmark test             # L01–L24 against the fake
 pnpm --filter @va/tools-landmark manifest:pull    # re-pull the snapshot (dev project), then review the diff
 ```
 
@@ -192,6 +228,9 @@ with a verified assertion and the validated input, the phone's voice clamps, the
 refusal, the unmapped user, Landmark's role gate at advertisement and dispatch, the `/me`
 cache, every failure mode, who may be signed for, drift, the assertion itself, a `/me` of
 another shape, the bounds on what comes back, the reviewed list and schema shape, a future
-`iat`. `LA01`–`LA03` (API), `W45`–`W47` (worker). The fake (`test/fake-landmark.ts`)
+`iat`. `L19`–`L24` (`src/documents.test.ts`): the document list through the loop with our
+description and the voice clamp, describe and fetch under Landmark's rule, the size bounds on
+both sides, the header parsing, only listed ids (`L23`), JSON bounded while read (`L24`). `LA01`–`LA03` (API), `W45`–`W47` (worker). The fake (`test/fake-landmark.ts`)
 verifies the assertion as the function does, maps users, applies the manifest's role gate and
-schema, clamps on voice, and records every request.
+schema, clamps on voice, serves documents under a visibility predicate (counting Storage reads),
+and records every request.
