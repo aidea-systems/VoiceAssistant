@@ -56,8 +56,9 @@ apps/voice/
 
 Dependencies: `@livekit/agents` and the Soniox, ElevenLabs and Silero plugins, all `1.9.2`
 (pinned exactly, move together, Dependabot groups them); `@livekit/rtc-node` 1.1.0;
-`onnxruntime-node` 1.24.3 (Silero, and the bench's offline speech span); `@anthropic-ai/sdk`;
-`zod`; `@va/core`, `@va/db`, `@va/tools-demo` and `@va/tools-mail` (the registered packs),
+`onnxruntime-node` 1.31.1 (Silero, and the bench's offline speech span; moved from 1.24.3 on
+2026-11-30 with the Dependabot group, not yet heard on a live call); `@anthropic-ai/sdk`; `zod`;
+`@va/core`, `@va/db`, `@va/tools-demo` and `@va/tools-mail` (the registered packs),
 `@va/integrations` (the Microsoft env and the token store). The root `package.json`
 overrides `sharp` to 0.35.5 and `adm-zip` to 0.6.1 for the production audit (`OPS-2`).
 
