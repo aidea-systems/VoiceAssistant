@@ -25,6 +25,13 @@ describe('channelSettings', () => {
     })
   })
 
+  it('C01c (decision 0022): chat sends its tools strict; voice and phone without strict', () => {
+    expect(CHANNEL_DEFAULTS.chat.strictTools).toBe(true)
+    expect(CHANNEL_DEFAULTS.voice.strictTools).toBe(false)
+    expect(CHANNEL_DEFAULTS.phone.strictTools).toBe(false)
+    expect(channelSettings('phone', {}).strictTools).toBe(false)
+  })
+
   it('C01b: phone takes the voice column, as its own copy', () => {
     expect(CHANNEL_DEFAULTS.phone).toEqual(CHANNEL_DEFAULTS.voice)
     expect(CHANNEL_DEFAULTS.phone).not.toBe(CHANNEL_DEFAULTS.voice)

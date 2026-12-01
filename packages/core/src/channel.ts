@@ -30,6 +30,11 @@ export interface ChannelSettings {
    * tool call only. Chat has no spoken sink; the value is there so one shape serves every
    * channel. */
   fillerAfterMs: number
+  /** Whether the request's tools carry `strict: true` (decision 0022). The API compiles a grammar
+   * from the strict schemas before the first token, 8.6–10.6 s for a set it has not seen
+   * (measured 2026-12-01; 0.65 s without), so a call sends its tools without it and relies on
+   * the zod check at dispatch alone; chat keeps it. */
+  strictTools: boolean
 }
 
 const VOICE_DEFAULTS: ChannelSettings = {
@@ -44,6 +49,7 @@ const VOICE_DEFAULTS: ChannelSettings = {
   compaction: false,
   holdMs: 200,
   fillerAfterMs: 700,
+  strictTools: false,
 }
 
 export const CHANNEL_DEFAULTS: Record<Channel, ChannelSettings> = {
@@ -59,6 +65,7 @@ export const CHANNEL_DEFAULTS: Record<Channel, ChannelSettings> = {
     compaction: false,
     holdMs: 200,
     fillerAfterMs: 0,
+    strictTools: true,
   },
   voice: { ...VOICE_DEFAULTS },
   phone: { ...VOICE_DEFAULTS },

@@ -1,7 +1,7 @@
 // W45–W48: the Landmark pack on a call (Part 14): the spoken allowlist names the thirteen when the
 // pack is registered, a turn reads Landmark's gate and posts with channel voice as the caller,
 // and the warm-up sends the same tools as the turn; the whole spoken set stays inside the API's
-// strict-tool limits (W48, CORE-18).
+// strict-tool limits (W48, CORE-18); a call sends its tools without strict (W51, decision 0022).
 import { describe, expect, it } from 'vitest'
 
 import { countOptionalParams, MAX_STRICT_OPTIONAL_PARAMS, MAX_STRICT_TOOLS } from '@va/core'
@@ -125,6 +125,44 @@ describe('the Landmark pack on a call', () => {
       expect(result.invoices).toHaveLength(5)
       expect(result.total).toBe(8)
       expect(logs.some((l) => l.line.includes('"allowed tools"') && l.line.includes('"count":'))).toBe(true)
+    },
+  )
+
+  scenario(
+    'W51 (decision 0022) a call sends its tools without strict, the warm-up the same; an input that breaks a schema is still refused before anything runs',
+    async () => {
+      landmark.reset()
+      landmark.mapUser(USERS.member.email, { role: 'Director' })
+      anthropic.script(
+        {
+          content: [],
+          stop_reason: 'end_turn',
+          usage: { input_tokens: 10, output_tokens: 0, cache_creation_input_tokens: 10 },
+        },
+        callTools(toolUse('list_unpaid_invoices', { project_id: 'ne-uuid' })),
+        answer('Ne mogu pronaći taj projekt.'),
+      )
+      const call = await openCall({ channel: 'phone', landmark: config() })
+      const auth = await call.identity.ctx()
+      await warm(
+        call.deps,
+        auth,
+        await call.session.userContextFor(auth),
+        await call.session.allowedToolsFor(auth),
+      )
+      await (
+        await ask(call, 'Koji računi su neplaćeni?')
+      ).done
+      await call.session.settle()
+      const [warmed, turn, after] = anthropic.calls
+      expect(turn!.body.tools!.length).toBeGreaterThan(20)
+      expect(turn!.body.tools!.some((t) => 'strict' in t)).toBe(false)
+      expect(warmed!.body.tools).toEqual(turn!.body.tools)
+      // zod at dispatch is the check now: the bad id never reached Landmark.
+      expect(
+        landmark.calls.filter((c) => c.route === 'tool' && c.tool === 'list_unpaid_invoices'),
+      ).toHaveLength(0)
+      expect(JSON.stringify(after!.body.messages.at(-1))).toContain('"is_error":true')
     },
   )
 

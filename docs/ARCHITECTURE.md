@@ -84,6 +84,7 @@ through an `EventSink`, a `MessageStore`, `LoopHooks` and a `ChannelSettings` ro
 | history source            | DB, bounded walk from the leaf                 | the call's own rows in worker memory (tool rounds included), last 20, cut on a turn boundary |
 | persistence               | per row, inside the loop                       | deferred, after the answer, fire-and-forget                                                  |
 | model / effort / thinking | Opus 5.5 / `medium` / adaptive                 | Sonnet 5.5 / `low` / `between_tools`                                                         |
+| tools `strict`            | yes                                            | no (decision 0022: a cold grammar costs ~9 s)                                                |
 | `max_tokens`              | 8192                                           | 1024                                                                                         |
 | max iterations            | 10                                             | 4                                                                                            |
 | tool timeout              | 15 s                                           | 6 s                                                                                          |

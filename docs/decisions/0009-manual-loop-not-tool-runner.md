@@ -15,3 +15,6 @@ The loop code is ours to test: the E-scenarios pin every exit path against the f
 ## Date
 
 2026-10-28
+
+Amended 2026-12-01 by decision 0022: the spoken channels send their tools without `strict`; the
+zod check at dispatch is their only schema check.

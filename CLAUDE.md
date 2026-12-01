@@ -90,6 +90,7 @@ or React. Import a package through its root (`@va/core`), never through `src/`.
 | history                   | DB, bounded walk from the leaf                 | the whole call in memory, no system rows        |
 | persistence               | per row, inside the loop                       | deferred, after the answer                      |
 | model / effort / thinking | Opus 5.5 / medium / adaptive                   | Sonnet 5.5 / low / `between_tools`              |
+| tools `strict`            | yes                                            | no (decision 0022: a cold grammar costs ~9 s)   |
 | max_tokens / iterations   | 8192 / 10                                      | 1024 / 4                                        |
 | tool / request timeout    | 15 s / 90 s                                    | 6 s / 25 s                                      |
 | rate limits               | 20 turns / 5 min, 200 / day                    | 50 turns per call, 20 calls / day, 3 concurrent |

@@ -282,7 +282,7 @@ first call grew (`l06`, a turn with no tool, took 2.56 s). (2) Most questions ne
 listing the caller's projects would remove it, as the catalogue block did for the demo pack,
 once Landmark can list projects (its `search_projects` needs a name; `LM-1`). (3) The very first
 request after a deploy paid the strict-schema compilation once (`l01`, a 10 s first round;
-cached for a day after that). Two of the levers followed the same day (`feat/landmark-projects-block`): the caller's
+cached for a day after that; since decision 0022 a call sends its tools without `strict`). Two of the levers followed the same day (`feat/landmark-projects-block`): the caller's
 projects as the per-user block (`docs/LANDMARK.md`), the demo catalogue off the spoken allowlist
 when Landmark is on (eighteen tools), a sentence in the voice prompt to pick the tool at once
 (the cache key of the voice prompt changed), and the per-user context deadline raised from 2 s

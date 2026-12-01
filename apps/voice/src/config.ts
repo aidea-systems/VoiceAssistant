@@ -61,7 +61,7 @@ export function voiceLoopConfig(
       { type: 'text', text: buildUserContext(ctx, userContext) },
       { type: 'text', text: date },
     ],
-    tools: deps.registry.anthropicTools(ctx, deps.channel, allowed),
+    tools: deps.registry.anthropicTools(ctx, deps.channel, allowed, { strict: deps.settings.strictTools }),
     registry: deps.registry,
     allowed,
     confirmations,

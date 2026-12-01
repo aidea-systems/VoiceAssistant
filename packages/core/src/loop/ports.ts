@@ -154,7 +154,8 @@ export interface LoopConfig {
   settings: ChannelSettings
   /** The static block (with the cache breakpoint) first, then the uncached per-user blocks. */
   system: Anthropic.TextBlockParam[]
-  /** `registry.anthropicTools(ctx, channel, allowed)`: sorted, strict, breakpoint on the last. */
+  /** `registry.anthropicTools(ctx, channel, allowed, { strict })`: sorted, strict as the channel
+   * says (`strictTools`), breakpoint on the last. */
   tools: Anthropic.Tool[]
   registry: ToolRegistry
   /** The per-user restriction `tools` was built with (`registry.allowedTools`); dispatch
