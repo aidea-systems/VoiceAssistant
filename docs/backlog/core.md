@@ -1,6 +1,6 @@
 # Backlog — core
 
-Ids: CORE-18 (next free)
+Ids: CORE-19 (next free)
 
 The engine (`packages/core`): loop, tools, prompts, history, sinks, fakes.
 
@@ -125,6 +125,10 @@ The engine (`packages/core`): loop, tools, prompts, history, sinks, fakes.
   throwing store that pins the outcome
 
 ## Resolved
+
+### CORE-18 · High · A call whose caller may use every spoken tool was refused by the API: 25 optional parameters in strict schemas, the limit is 24 (fixed 2026-12-01)
+
+Found on 2026-12-01 when the voice bench ran as a user whose Landmark role allows all thirteen Landmark tools: every request answered `400 … too many optional parameters (25) … (limit: 24)`. Part 15 (#69) added one optional parameter to `reply_mail` (the attachment) and `list_documents_for_entity` (one more), taking the unrestricted spoken set from 23 to 25; a caller with a narrower Landmark role (the phone test that day) stayed under it. Chat sat at exactly 24. `anthropicTools` now keeps `strict` only while the strict schemas' optional parameters stay within `MAX_STRICT_OPTIONAL_PARAMS`, in the same order as the 20-tool cap (`T14`); on the call `search_subcontractors` goes without `strict` and relies on zod at dispatch. `W48` (voice, phone) and `R03` (chat) pin the real sets, so the next pack that crosses either limit fails in CI.
 
 ### CORE-11 · Low · A summary boundary inside a turn yields a history the API rejects (R-C8)
 

@@ -29,6 +29,26 @@ export type AllowedTools = ReadonlySet<string> | null | undefined
  * rest rely on zod at dispatch alone. */
 export const MAX_STRICT_TOOLS = 20
 
+/** The API also caps the optional parameters across the strict schemas of one request (a 400:
+ * "Schemas contains too many optional parameters (25) … (limit: 24)", seen 2026-12-01, CORE-18).
+ * The strict tools are chosen in the same order under both caps. */
+export const MAX_STRICT_OPTIONAL_PARAMS = 24
+
+/** The optional parameters of a tool's input schema as the API counts them: every property an
+ * object node does not list in `required`, nested objects included. */
+export function countOptionalParams(schema: unknown): number {
+  if (Array.isArray(schema)) return schema.reduce((n: number, s) => n + countOptionalParams(s), 0)
+  if (schema === null || typeof schema !== 'object') return 0
+  const node = schema as Record<string, unknown>
+  let n = 0
+  if (node.properties !== null && typeof node.properties === 'object') {
+    const required = new Set(Array.isArray(node.required) ? (node.required as unknown[]) : [])
+    n += Object.keys(node.properties).filter((k) => !required.has(k)).length
+  }
+  for (const value of Object.values(node)) n += countOptionalParams(value)
+  return n
+}
+
 export class ToolRegistry {
   private readonly byName = new Map<string, ToolDefinition<unknown>>()
   private readonly allowlist: ChannelAllowlist
@@ -173,8 +193,9 @@ export class ToolRegistry {
     return 'not_permitted_for_user'
   }
 
-  /** The `tools` array for a request: deterministic order (by name), `strict: true` on every
-   * tool, the last one carrying the cache breakpoint. Built once per role, channel and
+  /** The `tools` array for a request: deterministic order (by name), `strict: true` on as many
+   * tools as the API's two caps allow (`MAX_STRICT_TOOLS`, `MAX_STRICT_OPTIONAL_PARAMS`), the
+   * last one carrying the cache breakpoint. Built once per role, channel and
    * per-user restriction (a restriction takes one of a few values: the roles of the system
    * behind the pack). */
   anthropicTools(ctx: Pick<AuthContext, 'role'>, channel: Channel, allowed?: AllowedTools): Anthropic.Tool[] {
@@ -182,17 +203,24 @@ export class ToolRegistry {
     let tools = this.advertised.get(key)
     if (!tools) {
       const selected = this.select(ctx, channel, allowed)
-      const strict = new Set(
-        [...selected]
-          .sort(
-            (a, b) =>
-              Number(b.confirmation === 'required') - Number(a.confirmation === 'required') || byName(a, b),
-          )
-          .slice(0, MAX_STRICT_TOOLS)
-          .map((t) => t.name),
-      )
+      const built = new Map(selected.map((t) => [t.name, toAnthropicTool(t)]))
+      // Strict in priority order (the confirmed writes first, then by name) while both API caps
+      // hold; a tool that would break the optional-parameter cap is skipped, a smaller one after
+      // it may still fit (CORE-18).
+      const strict = new Set<string>()
+      let optional = 0
+      for (const t of [...selected].sort(
+        (a, b) =>
+          Number(b.confirmation === 'required') - Number(a.confirmation === 'required') || byName(a, b),
+      )) {
+        if (strict.size === MAX_STRICT_TOOLS) break
+        const n = countOptionalParams(built.get(t.name)!.input_schema)
+        if (optional + n > MAX_STRICT_OPTIONAL_PARAMS) continue
+        optional += n
+        strict.add(t.name)
+      }
       tools = selected.map((t) => {
-        const tool = toAnthropicTool(t)
+        const tool = built.get(t.name)!
         if (strict.has(t.name)) return tool
         const { strict: _strict, ...loose } = tool
         return loose
