@@ -147,8 +147,8 @@ summary, expiresAt })`. The model tells the user and asks (the chat prompt says 
 
 The id lives in the sink event and the store only: not in a row the model reads, not in a
 request to it, not in a log line (E40, E41 assert this across every request body and log
-line). Stores: `MemoryConfirmationStore` (the voice worker's per-call store, the tests') and
-`dbConfirmationStore` over `tool_confirmations` (`loop/db-confirmations.ts`, through the
+line). Stores: `MemoryConfirmationStore` (the tests') and `dbConfirmationStore` (chat and calls)
+over `tool_confirmations` (`loop/db-confirmations.ts`, through the
 caller's `ctx.serviceClient`, with `findPendingConfirmation` and `declineConfirmation` for the
 API's pre-stream checks); both run the same contract (`confirmationStoreContract` in
 `@va/core/test`: K01, K02). The preview takes the handler's signal and issues nothing once the

@@ -502,7 +502,9 @@ yes or no: a closed set of Croatian answers matched whole after normalisation ("
 the turn (`extras.confirmation`, consumed once by dispatch); a no settles the write as declined
 and the turn is a plain one; anything else ("da, ali…", a question) is a plain turn with the
 write still waiting; a pending write older than five minutes is forgotten (`confirmation
-expired`). The store is the call's `MemoryConfirmationStore`. Logs: `confirmation answered`
+expired`). The store is `dbConfirmationStore` over `tool_confirmations`, the call's session and
+user on every query, as on chat, so the daily mail cap counts the call's writes (`VOICE-22`, W49;
+until 2026-12-01 a call kept them in memory). Logs: `confirmation answered`
 (`answer`), `confirmation expired`; never the text. W35–W39. The spoken writes are the mail
 pack's `reply_mail` and `flag_mail` (Part 13c, the reasons in their allowlist commit): W42 (the
 preview is heard before the question, "da" sends one reply to the sender), W43 ("ne" sends

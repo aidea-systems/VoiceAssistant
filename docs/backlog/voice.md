@@ -6,19 +6,6 @@ The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
 
 ## Open
 
-### VOICE-22 · Low · Replies made on a call are not counted in the daily mail cap
-
-- **Check:** Code reading (found while building `send_mail`, 2026-11-25)
-- **Where:** `apps/voice/src/session.ts` keeps a call's confirmations in a
-  `MemoryConfirmationStore`; `packages/tools-mail/src/send-cap.ts` counts executed `reply_mail` /
-  `send_mail` rows in `tool_confirmations`, which only the chat writes
-- **What happens:** the cap of 20 mail writes a day (decision 0019) sees chat replies and new
-  mail, but not replies confirmed on a call, so a user who mostly replies by phone can send more
-  than 20 a day. Every reply still needs the caller's "da"
-- **Fix direction:** have the worker persist its settled writes to `tool_confirmations` through
-  the service role (the store contract is shared, `confirmation-store-contract.ts`), or count the
-  call's sends in a small table the cap reads too
-
 ### VOICE-21 · Low · A UUID the model reads aloud is not scrubbed by `speakable()`
 
 - **Check:** By design so far (the prompt forbids speaking ids; the security review of Part 14, finding 2)
@@ -138,6 +125,10 @@ The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
   it
 
 ## Resolved
+
+### VOICE-22 · Low · Replies made on a call were not counted in the daily mail cap (fixed 2026-12-01)
+
+Found while building `send_mail` (2026-11-25): a call kept its confirmations in a `MemoryConfirmationStore`, and the cap counts `tool_confirmations` rows, which only chat wrote, so a user who replied by phone could send more than 20 a day. The worker now uses `dbConfirmationStore` (moved from `apps/api` into `@va/core`) under the call's session, and a "ne" settles the row `declined` with `declineConfirmation`, as chat does. `W49`: with 19 mail writes confirmed earlier that day, a reply confirmed on the call is sent and is a row of the call's session, and the next one is refused with `send_limit_reached` before the caller is asked. Needed before `send_mail` reaches a call.
 
 ### VOICE-31 · Low · A short dismissal heard "Samo trenutak." and then "U redu." (fixed 2026-12-01)
 

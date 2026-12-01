@@ -101,7 +101,8 @@ partner.hr`), since a display name is the sender's to choose. Quotation marks in
   day, `reply_mail` and `send_mail` together, counted from the user's `tool_confirmations` rows
   confirmed that day, whatever their outcome (`send-cap.ts`, read as the user with an explicit
   `user_id` filter; two tabs confirming at once may exceed it by one); past it the preview and
-  the handler answer `send_limit_reached`. Replies made on a call are not counted (`VOICE-22`).
+  the handler answer `send_limit_reached`. A call's confirmations are rows too, so mail confirmed on
+  a call counts (`VOICE-22`, fixed 2026-12-01).
   Graph replaced the recipients with `toRecipients` on the live check (`REL-13`).
 
 ## New mail (`send_mail`, chat only, decision 0019)
