@@ -508,7 +508,9 @@ until 2026-12-01 a call kept them in memory). Logs: `confirmation answered`
 (`answer`), `confirmation expired`; never the text. W35–W39. The spoken writes are the mail
 pack's `reply_mail` and `flag_mail` (Part 13c, the reasons in their allowlist commit): W42 (the
 preview is heard before the question, "da" sends one reply to the sender), W43 ("ne" sends
-nothing). Once confirmed, a write runs to its real outcome even if the caller barges in or it
+nothing), W49 (a reply confirmed on a call counts toward the daily cap); and since decision 0021
+`send_mail`, to someone `find_recipient` found by name: W50 (the preview names the recipient and
+spells the address, "da" sends exactly that mail). Once confirmed, a write runs to its real outcome even if the caller barges in or it
 takes longer than the 6 s tool timeout (`CONFIRMED_WRITE_TIMEOUT_MS`, `docs/CORE.md`).
 
 ## The phone channel (Part 11; 11a and 11b built 2026-11-03)
@@ -623,8 +625,10 @@ scenario's deferred rows never land in the next one's world.
 | W17        | a failed save is logged without the text; the next turn still saves; no log line carries the words                                                                                                                                                                                                                                                            |
 | W18        | a pino line loses every `lk.pii.*` key; the stdout wrapper rewrites what LiveKit would write                                                                                                                                                                                                                                                                  |
 | W19        | the session's turn handling: Soniox end of turn, VAD interruption, no preemptive generation, no recording                                                                                                                                                                                                                                                     |
-| W20        | `VOICE_ALLOWLIST` names the two demo reads, the four mail reads and the two confirmed mail writes; every one read-only or confirmation-required; an unknown or a plain write tool fails at load; nothing on chat                                                                                                                                              |
+| W20        | `VOICE_ALLOWLIST` names the two demo reads, the five mail reads (`find_recipient` since decision 0021) and the three confirmed mail writes (`send_mail` since 0021); every one read-only or confirmation-required; an unknown or a plain write tool fails at load; nothing on chat                                                                            |
 | W45–W47    | the Landmark pack on a call (Part 14, `docs/LANDMARK.md`): the spoken allowlist gains the thirteen only when the pack is registered; a Director's turn reads Landmark's gate as the caller, posts with `channel: voice` and speaks from the clamped data, the warm-up sending the turn's tools; a Sales caller is neither shown nor allowed the finance tools |
+| W48        | the whole spoken set with the Landmark pack, every role, voice and phone, stays within the API's strict-tool limits (20 tools, 24 optional parameters, `CORE-18`); the confirmed writes keep strict                                                                                                                                                           |
+| W49, W50   | `VOICE-22`: a reply confirmed on a call is a `tool_confirmations` row of the call and counts toward the daily cap; decision 0021: new mail to someone `find_recipient` found, the preview with the spelled address, "da" sends exactly it (`confirm.test.ts`)                                                                                                 |
 | W21        | the channel setting `holdMs` reaches the sink: with a 10 ms hold a one-sentence answer the model stalls after is spoken within 100 ms (`V-10`)                                                                                                                                                                                                                |
 
 ```

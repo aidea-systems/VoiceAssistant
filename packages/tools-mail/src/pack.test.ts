@@ -20,7 +20,6 @@ import {
 import { type FakeMessage, FakeGraph, installMailbox } from '../test/fake-graph.js'
 import {
   createMailPack,
-  MAIL_CHAT_WRITE_TOOLS,
   MAIL_READ_TOOLS,
   MAIL_RULES_HR,
   MAIL_WRITE_TOOLS,
@@ -137,14 +136,12 @@ beforeEach(() => {
 })
 
 describe('@va/tools-mail', () => {
-  it('Z01 the pack: four strict read-only tools and three confirmed writes (send_mail chat-only), every field described; the rules go after the core rules; voice and phone may name the reads', () => {
+  it('Z01 the pack: five strict read-only tools and three confirmed writes, every field described; the rules go after the core rules; voice and phone may name the reads', () => {
     const p = pack()
-    expect(p.tools.map((t) => t.name).sort()).toEqual(
-      [...MAIL_READ_TOOLS, ...MAIL_WRITE_TOOLS, ...MAIL_CHAT_WRITE_TOOLS].sort(),
-    )
+    expect(p.tools.map((t) => t.name).sort()).toEqual([...MAIL_READ_TOOLS, ...MAIL_WRITE_TOOLS].sort())
     for (const def of p.tools) {
       // Part 13c and decision 0019: the writes are not read-only and run only after the user confirmed.
-      const write = ([...MAIL_WRITE_TOOLS, ...MAIL_CHAT_WRITE_TOOLS] as readonly string[]).includes(def.name)
+      const write = (MAIL_WRITE_TOOLS as readonly string[]).includes(def.name)
       expect(def.readOnly, def.name).toBe(!write)
       expect(def.confirmation, def.name).toBe(write ? 'required' : undefined)
       const tool = toAnthropicTool(def)
@@ -157,6 +154,7 @@ describe('@va/tools-mail', () => {
     const registry = new ToolRegistry([p], ALLOWLIST)
     expect(registry.domainRules()).toEqual([MAIL_RULES_HR])
     expect(registry.select({ role: 'member' }, 'phone').map((t) => t.name)).toEqual([
+      'find_recipient',
       'list_calendar',
       'list_mail',
       'read_mail',

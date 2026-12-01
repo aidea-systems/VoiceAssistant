@@ -26,6 +26,12 @@ import { mailTokenProvider } from './mail.js'
 // a Reply-To, and no address is spoken. A reply may carry one Cognilion document (Part 15,
 // decision 0020) when Landmark is registered: the preview read out names the file and its size,
 // and the bytes go to Graph only after the "da".
+// New mail on a call (decision 0021): find_recipient is read-only and returns at most three
+// people the user may write to (someone the user wrote to, or a colleague at the user's domain
+// who wrote), name and address; the pack's rules say the address is never spoken by the model.
+// send_mail, `confirmation: 'required'`, takes on a call only an address find_recipient returned
+// to the same user, and its preview reads each recipient's name and the address spelled out, the
+// subject and the whole text (at most 500 characters) before the caller's "da".
 const SPOKEN_TOOLS = [
   'search_items',
   'get_item',
@@ -33,8 +39,10 @@ const SPOKEN_TOOLS = [
   'read_mail',
   'search_mail',
   'list_calendar',
+  'find_recipient',
   'reply_mail',
   'flag_mail',
+  'send_mail',
 ] as const
 
 // Landmark's thirteen (Part 14, the document list from Part 15), written out here like every other spoken tool: every one is

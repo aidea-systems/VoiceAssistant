@@ -20,6 +20,7 @@ describe('labels', () => {
       'reply_mail',
       'flag_mail',
       'send_mail',
+      'find_recipient',
     ]) {
       expect(TOOL_LABELS_HR[tool]).toBeTruthy()
       expect(toolLabel(tool)).not.toBe(tool)

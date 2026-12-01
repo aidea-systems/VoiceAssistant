@@ -93,8 +93,10 @@ describe('a spoken turn', () => {
         logs.some((l) => l.line.includes('tool refused at dispatch') && l.line.includes('create_note')),
       ).toBe(true)
       // The request advertised only the allowlisted tools.
-      // Part 13b: the four mail reads joined the allowlist; Part 13c the two confirmed writes.
+      // Part 13b: the four mail reads joined the allowlist; Part 13c the two confirmed writes;
+      // decision 0021 find_recipient and send_mail.
       expect(anthropic.calls[0]!.body.tools!.map((t) => t.name)).toEqual([
+        'find_recipient',
         'flag_mail',
         'get_item',
         'list_calendar',
@@ -103,6 +105,7 @@ describe('a spoken turn', () => {
         'reply_mail',
         'search_items',
         'search_mail',
+        'send_mail',
       ])
     },
   )

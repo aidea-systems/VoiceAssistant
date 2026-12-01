@@ -2,7 +2,7 @@
 // and the caller's "da" or "ne" is decided in code before the model sees the turn. W42, W43:
 // reply_mail on a call (Part 13c): the preview is read out before the model asks. W49
 // (VOICE-22): a call's confirmations are rows of the call's session, so the daily mail cap counts
-// what was confirmed on a call.
+// what was confirmed on a call. W50 (decision 0021): new mail on a call to someone found by name.
 import { describe, expect, it, vi } from 'vitest'
 
 import { answer, callTools, CONFIRM_PACK, db, executions, toolUse, USERS, uuid } from '@va/core/test'
@@ -272,4 +272,67 @@ describe('reply_mail on a call', () => {
     expect(replies()).toHaveLength(0)
     expect(confirmationsOf(call)[0]!.outcome).toBe('declined')
   })
+})
+
+describe('send_mail on a call', () => {
+  const graph = new FakeGraph()
+  const ANA = { name: 'Ana Kovač', address: 'ana@dobavljac.hr' }
+  const MAIL = { to: [ANA.address], cc: [], subject: 'Narudžba', text: 'Narudžba stiže u petak.' }
+  const SUMMARY =
+    'Poslat ću novu poruku. Prima: Ana Kovač s vanjske domene dobavljac.hr, adresa ana et dobavljac točka hr. Predmet: „Narudžba“. Tekst glasi: „Narudžba stiže u petak.“'
+  const sends = () => graph.calls.filter((c) => c.method === 'POST' && c.path === '/me/sendMail')
+
+  scenario(
+    'W50 the caller names a person: found, the preview names her and spells the address, "da" sends exactly that mail',
+    async () => {
+      graph.reset()
+      installMailbox(graph, {
+        messages: [
+          {
+            id: 'AAMkAD-sent-ana',
+            subject: 'Ponuda',
+            from: { name: 'Član', address: USERS.member.email },
+            to: [ANA],
+            received: '2026-10-20T08:00:00Z',
+            body: 'Šaljem ponudu.',
+            folder: 'sentitems',
+          },
+        ],
+      })
+      const pack = createMailPack({
+        token: async () => 'at-current',
+        fetch: graph.fetch,
+        refStart: 1,
+        clock: () => new Date(NOW),
+      })
+      const call = await openCall({ packs: [pack], allowlist: { voice: ['find_recipient', 'send_mail'] } })
+      anthropic.script(
+        callTools(toolUse('find_recipient', { name: 'Ana Kovač' })),
+        callTools(toolUse('send_mail', MAIL)),
+        answer('Da pošaljem?'),
+      )
+      const out = await (await ask(call, 'Pošalji Ani Kovač da narudžba stiže u petak.')).done
+      // VOICE-19: the caller hears the preview verbatim, then the model's short question; the
+      // address only spelled out.
+      expect(out.text).toContain(SUMMARY)
+      expect(out.text.indexOf(SUMMARY)).toBeLessThan(out.text.indexOf('Da pošaljem?'))
+      expect(out.text).not.toContain(ANA.address)
+      expect(sends()).toHaveLength(0)
+
+      anthropic.script(callTools(toolUse('send_mail', MAIL)), answer('Poslano.'))
+      await (
+        await ask(call, 'Da.')
+      ).done
+      expect(sends()).toHaveLength(1)
+      expect(sends()[0]!.body).toMatchObject({
+        message: {
+          subject: 'Narudžba',
+          body: { content: 'Narudžba stiže u petak.' },
+          toRecipients: [{ emailAddress: { address: ANA.address } }],
+        },
+      })
+      expect(confirmationsOf(call)).toHaveLength(1)
+      expect(confirmationsOf(call)[0]).toMatchObject({ tool: 'send_mail', outcome: 'executed' })
+    },
+  )
 })

@@ -17,7 +17,7 @@ import { createRegistry, VOICE_ALLOWLIST } from '../src/tools.js'
 describe('voice tools', () => {
   it('W20 CORE-10: the worker names its voice tools; every one is read-only or confirmation-required; an unknown or a plain write tool fails at load', () => {
     // Part 11: the phone channel hears exactly what the in-app call hears, from one list.
-    // Part 13c: the two confirmed mail writes joined.
+    // Part 13c: the two confirmed mail writes joined; decision 0021: find_recipient and send_mail.
     const spoken = [
       'search_items',
       'get_item',
@@ -25,13 +25,16 @@ describe('voice tools', () => {
       'read_mail',
       'search_mail',
       'list_calendar',
+      'find_recipient',
       'reply_mail',
       'flag_mail',
+      'send_mail',
     ]
     expect(VOICE_ALLOWLIST).toEqual({ voice: spoken, phone: spoken })
     expect(VOICE_ALLOWLIST.phone).toBe(VOICE_ALLOWLIST.voice)
     const registry = createRegistry()
     const advertised = [
+      'find_recipient',
       'flag_mail',
       'get_item',
       'list_calendar',
@@ -40,12 +43,15 @@ describe('voice tools', () => {
       'reply_mail',
       'search_items',
       'search_mail',
+      'send_mail',
     ]
     expect(registry.select({ role: 'member' }, 'voice').map((t) => t.name)).toEqual(advertised)
     expect(registry.select({ role: 'member' }, 'phone').map((t) => t.name)).toEqual(advertised)
-    // Decision 0019: new mail is chat only; the pack registers send_mail, no call may reach it.
-    expect(registry.select({ role: 'admin' }, 'voice').map((t) => t.name)).not.toContain('send_mail')
-    expect(registry.select({ role: 'admin' }, 'phone').map((t) => t.name)).not.toContain('send_mail')
+    // Decision 0021 (replacing 0019's chat only): new mail reaches a call, confirmed, to an
+    // address find_recipient returned (the pack refuses any other, Z35).
+    expect(registry.select({ role: 'admin' }, 'voice').map((t) => t.name)).toContain('send_mail')
+    expect(registry.select({ role: 'admin' }, 'phone').map((t) => t.name)).toContain('send_mail')
+    expect(registry.all().find((t) => t.name === 'send_mail')?.confirmation).toBe('required')
     expect(registry.domainRules()).toHaveLength(1)
     // Every spoken tool is read-only or waits for the caller's confirmation (decision 0015).
     expect(

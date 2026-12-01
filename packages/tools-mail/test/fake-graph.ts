@@ -178,6 +178,8 @@ export interface FakeMessage {
   id: string
   subject: string
   from: { name: string; address: string }
+  /** Who actually sent it; the From by default. A forged From has a different sender. */
+  sender?: { name: string; address: string }
   to?: { name: string; address: string }[]
   cc?: { name: string; address: string }[]
   /** Where the sender asks replies to go; the pack's reply ignores it. */
@@ -189,7 +191,7 @@ export interface FakeMessage {
   hasAttachments?: boolean
   /** The new part of the message (Graph's uniqueBody), plain text. */
   body: string
-  folder?: 'inbox' | 'archive' | 'sentitems'
+  folder?: 'inbox' | 'archive' | 'sentitems' | 'junkemail'
   /** False: not in the search index yet (a mail sent a minute ago); `$search` skips it, a plain
    * folder listing does not. */
   indexed?: boolean
@@ -239,6 +241,7 @@ function messageJson(m: FakeMessage, textBody: boolean): Record<string, unknown>
     id: m.id,
     subject: m.subject,
     from: address(m.from),
+    sender: address(m.sender ?? m.from),
     toRecipients: (m.to ?? []).map(address),
     ccRecipients: (m.cc ?? []).map(address),
     replyTo: (m.replyTo ?? []).map(address),
@@ -273,6 +276,22 @@ export function installMailbox(
     (c.headers.get('Prefer') ?? '').includes('outlook.body-content-type="text"')
 
   graph.route('GET', '/me/mailFolders/inbox/messages', (c) => {
+    // A search of the Inbox: matched loosely like /me/messages, Inbox only.
+    const raw = c.query.get('$search')
+    if (raw !== null) {
+      const phrase = searchPhrase(raw)
+      if (phrase === null)
+        return { status: 400, body: { error: { code: 'BadRequest', message: 'Syntax error in $search.' } } }
+      const needle = phrase.toLowerCase()
+      const value = byNewest(messages.filter((m) => (m.folder ?? 'inbox') === 'inbox'))
+        .filter((m) => m.indexed !== false)
+        .filter((m) =>
+          `${m.subject} ${m.body} ${m.from.name} ${m.from.address}`.toLowerCase().includes(needle),
+        )
+        .slice(0, top(c))
+        .map((m) => project(messageJson(m, textBody(c)), c.query.get('$select')))
+      return { body: { value } }
+    }
     const filter = c.query.get('$filter')
     const orderby = c.query.get('$orderby')
     if (filter && orderby && !filter.startsWith(orderby.split(' ')[0]!))
@@ -343,8 +362,8 @@ export function installMailbox(
       (x) => x.id === decodeURIComponent(c.path.slice('/me/messages/'.length, c.path.length - suffix.length)),
     )
 
-  // Sent Items with a KQL `to:` search, matched loosely over the To and Cc addresses as the
-  // index does (the pack checks the exact address in what comes back).
+  // Sent Items with a KQL `to:` search, matched loosely over the To and Cc names and addresses as
+  // the index does (the pack checks the exact address, or the name, in what comes back).
   graph.route('GET', '/me/mailFolders/sentitems/messages', (c) => {
     const raw = c.query.get('$search')
     const phrase = raw === null ? null : searchPhrase(raw)
@@ -353,7 +372,11 @@ export function installMailbox(
     const needle = (phrase ?? '').replace(/^to:/i, '').toLowerCase()
     const value = byNewest(messages.filter((m) => m.folder === 'sentitems'))
       .filter((m) => raw === null || m.indexed !== false)
-      .filter((m) => [...(m.to ?? []), ...(m.cc ?? [])].some((r) => r.address.toLowerCase().includes(needle)))
+      .filter((m) =>
+        [...(m.to ?? []), ...(m.cc ?? [])].some((r) =>
+          `${r.name} ${r.address}`.toLowerCase().includes(needle),
+        ),
+      )
       .slice(0, top(c))
       .map((m) => project(messageJson(m, textBody(c)), c.query.get('$select')))
     return { body: { value } }
