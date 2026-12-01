@@ -1,6 +1,6 @@
 # Backlog — voice
 
-Ids: VOICE-31 (next free)
+Ids: VOICE-32 (next free)
 
 The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
 
@@ -138,6 +138,10 @@ The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
   it
 
 ## Resolved
+
+### VOICE-31 · Low · A short dismissal heard "Samo trenutak." and then "U redu." (fixed 2026-12-01)
+
+Seen on a phone call on 2026-12-01 (turn 4: early filler at 701 ms, the answer at 1,034 ms): the caller cut the calendar answer short with "Ma ništa, ipak ne treba" and heard the neutral filler and the one-word reply a third of a second apart. A turn of at most six words, every one from `DISMISSAL_WORDS_HR` (`isDismissal` in `@va/core`, `S19`), now gets no early filler, like a courtesy turn (`VOICE-20`); "ne treba, nego pročitaj zadnji mail" keeps it (`VOICE-31` scenario in `apps/voice/test/turn.test.ts`). Not keyed on the barge-in: a barge-in that asks a new question still needs the filler. The word list is marked for native review.
 
 ### VOICE-30 · High · After the PIN the assistant never answered: the gate-to-assistant handover hung on an open gate speech
 

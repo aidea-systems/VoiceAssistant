@@ -14,7 +14,8 @@
 //     budget whether a lookup or a direct answer follows) or when the first tool call starts
 //     (the lookup filler), whichever comes first; one filler per request, followed by a
 //     paragraph break so the TTS speaks it at once. The owner passes `fillerAfterMs: 0` for a
-//     short courtesy turn (`isCourtesy` in `phrases.ts`, VOICE-20): a greeting waits for its answer in silence;
+//     short courtesy turn or a short dismissal (`isCourtesy`, `isDismissal` in `phrases.ts`,
+//     VOICE-20, VOICE-31): a greeting or a "ne treba" waits for its answer in silence;
 //   - textBlock repeats text already streamed as deltas, so it is spoken only when it was not
 //     (the loop's own messages: the iteration cap, truncation);
 //   - toolCall and toolResult are not spoken; a confirm (a write waiting for the caller's yes)

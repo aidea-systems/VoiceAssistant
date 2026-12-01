@@ -54,7 +54,14 @@ export {
 } from './prompts/index.js'
 export { BufferedSink } from './sinks/buffered.js'
 export { speakable } from './sinks/speakable.js'
-export { COURTESY_HR, COURTESY_MAX_WORDS, isCourtesy } from './sinks/phrases.js'
+export {
+  COURTESY_HR,
+  COURTESY_MAX_WORDS,
+  DISMISSAL_MAX_WORDS,
+  DISMISSAL_WORDS_HR,
+  isCourtesy,
+  isDismissal,
+} from './sinks/phrases.js'
 export { EARLY_FILLERS_HR, FILLER_AFTER_MS, FILLERS_HR, HOLD_MS, SpokenTextSink } from './sinks/spoken.js'
 export type { SpokenEnd, SpokenSinkOptions } from './sinks/spoken.js'
 export { defineTool } from './tools/define.js'

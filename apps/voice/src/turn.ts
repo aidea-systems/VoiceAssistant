@@ -14,6 +14,7 @@ import {
   errorReason,
   type InMemoryMessage,
   isCourtesy,
+  isDismissal,
   log,
   type LoopHooks,
   type LoopMark,
@@ -156,8 +157,9 @@ export async function runVoiceTurn(input: VoiceTurnInput): Promise<VoiceTurnResu
     ...(input.pickEarlyFiller ? { pickEarlyFiller: input.pickEarlyFiller } : {}),
     holdMs: settings.holdMs,
     // A greeting, thanks or goodbye waits for its answer in silence (VOICE-20): "Samo
-    // trenutak." before "Dobar dan" sounds like a lookup.
-    fillerAfterMs: isCourtesy(userText) ? 0 : settings.fillerAfterMs,
+    // trenutak." before "Dobar dan" sounds like a lookup. So does a short dismissal (VOICE-31):
+    // "Samo trenutak." before "U redu." only delays it.
+    fillerAfterMs: isCourtesy(userText) || isDismissal(userText) ? 0 : settings.fillerAfterMs,
     ...(input.onConfirm ? { onConfirm: input.onConfirm } : {}),
   })
   const controller = new AbortController()
