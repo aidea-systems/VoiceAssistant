@@ -5,7 +5,12 @@ import { z } from 'zod'
 import type { Role } from '../auth.js'
 import type { Channel } from '../channel.js'
 import { defineTool, type ToolPack } from './define.js'
-import { MAX_STRICT_TOOLS, ToolRegistry } from './registry.js'
+import {
+  countOptionalParams,
+  MAX_STRICT_OPTIONAL_PARAMS,
+  MAX_STRICT_TOOLS,
+  ToolRegistry,
+} from './registry.js'
 import { toAnthropicTool } from './schema.js'
 
 const ROLES: Role[] = ['admin', 'member']
@@ -411,6 +416,41 @@ describe('ToolRegistry', () => {
     expect(tools.find((t) => t.name === 'create_thing')?.strict).toBe(true)
     // The last two by name among the reads are the ones without strict.
     expect(tools.filter((t) => t.strict === undefined).map((t) => t.name)).toEqual(['read_19', 'read_20'])
+    expect(tools.every((t) => t.input_schema.type === 'object')).toBe(true)
+    expect(tools.at(-1)?.cache_control).toEqual({ type: 'ephemeral' })
+  })
+
+  it('T14 CORE-18: the strict tools of one request carry at most MAX_STRICT_OPTIONAL_PARAMS optional parameters: the confirmed writes first, then by name; a tool past the budget keeps its schema without strict', () => {
+    // Six reads with five optional parameters each (30), past the API's 24, which answers the
+    // whole request with a 400 (seen 2026-12-01 on the voice set). The write has none.
+    const reads = Array.from({ length: 6 }, (_, i) =>
+      defineTool({
+        name: `read_${i}`,
+        description: 'A read.',
+        input: z.object({
+          q: z.string().describe('Q.'),
+          a: z.string().optional().describe('A.'),
+          b: z.string().optional().describe('B.'),
+          c: z.string().optional().describe('C.'),
+          d: z.int().default(1).describe('D.'),
+          e: z.object({ f: z.string().optional().describe('F.') }).describe('E.'),
+        }),
+        requiredRoles: ['admin', 'member'],
+        readOnly: true,
+        handler: async () => ({}),
+      }),
+    )
+    const pack: ToolPack = { name: 'optional', tools: [...reads, write] as ToolPack['tools'] }
+    const registry = new ToolRegistry([pack], { chat: 'all' })
+    const tools = registry.anthropicTools({ role: 'admin' }, 'chat')
+    expect(tools).toHaveLength(7)
+    const strict = tools.filter((t) => t.strict === true)
+    const optional = strict.reduce((n, t) => n + countOptionalParams(t.input_schema), 0)
+    expect(optional).toBeLessThanOrEqual(MAX_STRICT_OPTIONAL_PARAMS)
+    // A nested optional field counts: five per read.
+    expect(countOptionalParams(tools.find((t) => t.name === 'read_0')!.input_schema)).toBe(5)
+    expect(tools.find((t) => t.name === 'create_thing')?.strict).toBe(true)
+    expect(tools.filter((t) => t.strict === undefined).map((t) => t.name)).toEqual(['read_4', 'read_5'])
     expect(tools.every((t) => t.input_schema.type === 'object')).toBe(true)
     expect(tools.at(-1)?.cache_control).toEqual({ type: 'ephemeral' })
   })

@@ -1,8 +1,10 @@
-// W45–W47: the Landmark pack on a call (Part 14): the spoken allowlist names the thirteen when the
+// W45–W48: the Landmark pack on a call (Part 14): the spoken allowlist names the thirteen when the
 // pack is registered, a turn reads Landmark's gate and posts with channel voice as the caller,
-// and the warm-up sends the same tools as the turn.
+// and the warm-up sends the same tools as the turn; the whole spoken set stays inside the API's
+// strict-tool limits (W48, CORE-18).
 import { describe, expect, it } from 'vitest'
 
+import { countOptionalParams, MAX_STRICT_OPTIONAL_PARAMS, MAX_STRICT_TOOLS } from '@va/core'
 import { answer, callTools, toolUse, USERS } from '@va/core/test'
 import { LANDMARK_TOOLS, LANDMARK_VOICE_TOOLS } from '@va/tools-landmark'
 import { FakeLandmark } from '@va/tools-landmark/test'
@@ -18,6 +20,26 @@ const PROBES = new Set(['search_projects', 'list_cost_classifications'])
 const config = () => ({ url: landmark.url, secret: landmark.secret, fetch: landmark.fetch })
 
 describe('the Landmark pack on a call', () => {
+  it('W48 CORE-18: the whole spoken set, for every role and channel, stays inside the API limits on strict tools (count, optional parameters)', () => {
+    // Every tool a call may reach, unrestricted (a Landmark role that allows all thirteen): with
+    // Part 15 it carried 25 optional parameters, and the API refused every request of that call.
+    const registry = createRegistry(null, config())
+    for (const role of ['admin', 'member'] as const) {
+      for (const channel of ['voice', 'phone'] as const) {
+        const tools = registry.anthropicTools({ role }, channel, null)
+        expect(tools).toHaveLength(19)
+        const strict = tools.filter((t) => t.strict === true)
+        expect(strict.length).toBeLessThanOrEqual(MAX_STRICT_TOOLS)
+        expect(strict.reduce((n, t) => n + countOptionalParams(t.input_schema), 0)).toBeLessThanOrEqual(
+          MAX_STRICT_OPTIONAL_PARAMS,
+        )
+        // The writes a caller confirms keep strict: their input is what the preview reads out.
+        expect(tools.find((t) => t.name === 'reply_mail')?.strict).toBe(true)
+        expect(tools.find((t) => t.name === 'flag_mail')?.strict).toBe(true)
+      }
+    }
+  })
+
   it("W45 the spoken allowlist: the base list without the pack, the base list plus Landmark's thirteen with it; every one read-only", () => {
     // The worker's literal list and the pack's reviewed voice list name the same thirteen: a new
     // Landmark tool reaches a call only by a diff in both.
