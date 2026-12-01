@@ -194,12 +194,19 @@ export class ToolRegistry {
   }
 
   /** The `tools` array for a request: deterministic order (by name), `strict: true` on as many
-   * tools as the API's two caps allow (`MAX_STRICT_TOOLS`, `MAX_STRICT_OPTIONAL_PARAMS`), the
-   * last one carrying the cache breakpoint. Built once per role, channel and
-   * per-user restriction (a restriction takes one of a few values: the roles of the system
-   * behind the pack). */
-  anthropicTools(ctx: Pick<AuthContext, 'role'>, channel: Channel, allowed?: AllowedTools): Anthropic.Tool[] {
-    const key = `${ctx.role}:${channel}:${allowed == null ? '*' : [...allowed].sort().join(',')}`
+   * tools as the API's two caps allow (`MAX_STRICT_TOOLS`, `MAX_STRICT_OPTIONAL_PARAMS`), or on
+   * none with `strict: false` (the channel's `strictTools`, decision 0022: a schema set the API
+   * has not compiled costs seconds before the first token), the last one carrying the cache
+   * breakpoint. Built once per role, channel, per-user restriction (a restriction takes one of a
+   * few values: the roles of the system behind the pack) and strictness. */
+  anthropicTools(
+    ctx: Pick<AuthContext, 'role'>,
+    channel: Channel,
+    allowed?: AllowedTools,
+    options: { strict?: boolean } = {},
+  ): Anthropic.Tool[] {
+    const strictOn = options.strict ?? true
+    const key = `${ctx.role}:${channel}:${allowed == null ? '*' : [...allowed].sort().join(',')}:${strictOn ? 'strict' : 'loose'}`
     let tools = this.advertised.get(key)
     if (!tools) {
       const selected = this.select(ctx, channel, allowed)
@@ -209,10 +216,12 @@ export class ToolRegistry {
       // it may still fit (CORE-18).
       const strict = new Set<string>()
       let optional = 0
-      for (const t of [...selected].sort(
-        (a, b) =>
-          Number(b.confirmation === 'required') - Number(a.confirmation === 'required') || byName(a, b),
-      )) {
+      for (const t of strictOn
+        ? [...selected].sort(
+            (a, b) =>
+              Number(b.confirmation === 'required') - Number(a.confirmation === 'required') || byName(a, b),
+          )
+        : []) {
         if (strict.size === MAX_STRICT_TOOLS) break
         const n = countOptionalParams(built.get(t.name)!.input_schema)
         if (optional + n > MAX_STRICT_OPTIONAL_PARAMS) continue

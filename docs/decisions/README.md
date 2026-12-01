@@ -19,6 +19,7 @@ Copy `0000-template.md` for a new entry. The first eight were taken in the plan
 | [0009](./0009-manual-loop-not-tool-runner.md)                  | The manual Messages loop, not the SDK Tool Runner                                     |
 | [0010](./0010-engine-as-llm-node.md)                           | The engine as the agent's `llmNode`, not a loopback shim                              |
 | [0011](./0011-voice-history-is-the-calls-own-rows.md)          | The voice history is the call's own rows, not LiveKit's text                          |
+| [0022](./0022-call-tools-without-strict.md)                    | A call sends its tools without `strict` (a cold grammar costs ~9 s); chat keeps it    |
 | [0021](./0021-new-mail-on-a-call-by-name.md)                   | New mail on a call to a person found by name, read back with the address              |
 | [0020](./0020-attachments-from-cognilion.md)                   | One Cognilion document per mail, under Landmark's own rule, up to 3 MB                |
 | [0019](./0019-new-mail-from-chat.md)                           | New mail from chat only, to allowlisted recipients, with a daily cap of 20            |

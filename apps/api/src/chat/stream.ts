@@ -112,7 +112,7 @@ export function streamChatResponse(input: StreamInput): Response {
             // system message `prepare` adds when the day changes (API-18).
             { type: 'text', text: buildUserContext(ctx) },
           ],
-          tools: deps.registry.anthropicTools(ctx, 'chat', allowed),
+          tools: deps.registry.anthropicTools(ctx, 'chat', allowed, { strict: settings.strictTools }),
           registry: deps.registry,
           allowed,
           confirmations: dbConfirmationStore(ctx, prep.sessionId, deps.clock),

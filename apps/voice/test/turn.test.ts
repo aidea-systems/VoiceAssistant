@@ -245,7 +245,8 @@ describe('a spoken turn', () => {
         fallbacks: 'default',
       })
       expect(c.headers.get('anthropic-beta')).toContain(FALLBACK_BETA)
-      expect(c.body.tools!.every((t) => t.strict === true)).toBe(true)
+      // Decision 0022: a call's tools go without strict (no grammar to compile cold).
+      expect(c.body.tools!.some((t) => 'strict' in t)).toBe(false)
       expect(c.body.tools!.at(-1)!.cache_control).toEqual({ type: 'ephemeral' })
       const system = c.body.system as Array<{ text: string; cache_control?: unknown }>
       expect(system[0]!.cache_control).toEqual({ type: 'ephemeral' })

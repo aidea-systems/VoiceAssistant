@@ -454,4 +454,22 @@ describe('ToolRegistry', () => {
     expect(tools.every((t) => t.input_schema.type === 'object')).toBe(true)
     expect(tools.at(-1)?.cache_control).toEqual({ type: 'ephemeral' })
   })
+
+  it('T15 (decision 0022): strict false sends every tool without strict, the same names, schemas and breakpoint; each kept apart from the strict array', () => {
+    const registry = new ToolRegistry([{ name: 'p', tools: [search, write, byId] as ToolPack['tools'] }], {
+      chat: 'all',
+      voice: ['search_things', 'get_thing'],
+    })
+    const strict = registry.anthropicTools({ role: 'admin' }, 'chat')
+    const loose = registry.anthropicTools({ role: 'admin' }, 'chat', null, { strict: false })
+    expect(strict.every((t) => t.strict === true)).toBe(true)
+    expect(loose.some((t) => 'strict' in t)).toBe(false)
+    expect(loose.map((t) => t.name)).toEqual(strict.map((t) => t.name))
+    expect(loose.map((t) => t.input_schema)).toEqual(strict.map((t) => t.input_schema))
+    expect(loose.at(-1)?.cache_control).toEqual({ type: 'ephemeral' })
+    // Memoised apart: asking for one never hands back the other.
+    expect(registry.anthropicTools({ role: 'admin' }, 'chat', null, { strict: false })).toBe(loose)
+    expect(registry.anthropicTools({ role: 'admin' }, 'chat')).toBe(strict)
+    expect(strict.every((t) => t.strict === true)).toBe(true)
+  })
 })
