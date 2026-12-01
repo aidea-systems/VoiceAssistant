@@ -54,12 +54,19 @@ apps/voice/
 └── Dockerfile
 ```
 
-Dependencies: `@livekit/agents` and the Soniox, ElevenLabs and Silero plugins, all `1.9.2`
-(pinned exactly, move together, Dependabot groups them); `@livekit/rtc-node` 1.1.0;
-`onnxruntime-node` 1.24.3 (Silero, and the bench's offline speech span); `@anthropic-ai/sdk`;
+Dependencies: `@livekit/agents` and the Soniox, ElevenLabs and Silero plugins, all `1.10.0`
+(pinned exactly, move together, Dependabot groups them); `@livekit/rtc-node` 1.2.2;
+`onnxruntime-node` 1.31.1 (Silero, and the bench's offline speech span); `@anthropic-ai/sdk`;
 `zod`; `@va/core`, `@va/db`, `@va/tools-demo` and `@va/tools-mail` (the registered packs),
 `@va/integrations` (the Microsoft env and the token store). The root `package.json`
 overrides `sharp` to 0.35.5 and `adm-zip` to 0.6.1 for the production audit (`OPS-2`).
+
+The LiveKit group moved from 1.9.2 (rtc-node 1.1.0) and onnxruntime from 1.24.3 on 2026-12-01
+(#56, #68), checked on a phone call on the VM before the merge: PIN handover, a mail and a
+calendar lookup, a barge-in and the goodbye all worked. The sections below that name 1.9.2 record
+what was read or measured on that version. 1.10.0 adds the event-loop monitor's `event loop
+blocked` / `process not scheduled` warnings; on that call they came only at worker start and at
+job start, none during a turn.
 
 ## The engine as the LLM: the two designs, and which was built
 

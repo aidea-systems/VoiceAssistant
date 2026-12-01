@@ -54,11 +54,11 @@ supabase-js reads under RLS) → clients. Hooks never import the Supabase client
 only dependency on another workspace package is `@va/db` for its generated types; everything
 else reaches the backend over HTTP.
 
-Dependencies (pinned, at least two weeks old when added): react 18.3.1, react-router-dom 7.18.4,
+Dependencies (pinned, at least two weeks old when added): react 18.3.1, react-router-dom 7.18.5,
 i18next 26.4.5 + react-i18next 17.0.16 + the browser language detector, react-markdown 10.1.0 +
-remark-gfm 4.0.1, lucide-react 1.57.0, livekit-client 2.22.4 (dynamic import), supabase-js
-2.117.3, zod 4.6.7; dev: Vite 7 with `@vitejs/plugin-react` 5.2.0 (6.x needs Vite 8), Tailwind
-4.3.3 via `@tailwindcss/vite`, `vite-plugin-pwa` 2.0.0, and for the tests `@testing-library/react`
+remark-gfm 4.0.1, lucide-react 1.73.0, livekit-client 2.24.1 (dynamic import), supabase-js
+2.119.0, zod 4.6.7; dev: Vite 7 with `@vitejs/plugin-react` 5.2.0 (6.x needs Vite 8), Tailwind
+4.3.5 via `@tailwindcss/vite`, `vite-plugin-pwa` 2.0.0, and for the tests `@testing-library/react`
 16.3.3 (+ `@testing-library/dom` 10.4.2) and `jsdom` 29.1.1 (30.x needs Node 24.15).
 
 ## Routes and the shell
