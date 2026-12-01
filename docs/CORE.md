@@ -21,7 +21,7 @@ packages/core/src/
 ├── prompts/              DOMAIN_RULES_HR, chat and voice blocks, buildStaticSystemPrompt, buildUserContext
 ├── tools/                defineTool, ToolRegistry, ChannelAllowlist, toAnthropicTool
 ├── loop/                 ports, orchestrator, model-call, tool-round, dispatch, history
-├── sinks/                BufferedSink, SpokenTextSink, speakable
+├── sinks/                BufferedSink, SpokenTextSink, speakable, phrases (no-filler turns)
 └── test/                 fake-anthropic, fake-supabase, fixtures, tools, harness → exported as @va/core/test
 packages/tools-demo/src/  the example pack: search_items, get_item, create_note
 ```
@@ -227,11 +227,14 @@ the loop in-process and hands `say` to the TTS adapter.
   call starts first. A tool call after the early filler speaks no second one (S17b). Measured
   2026-11-09: the model's first event comes 1.0–1.5 s after the call, so without the early filler
   the caller's first sound was 2.3–2.6 s after the end of speech. A short courtesy turn gets no
-  early filler (`VOICE-20`): `isCourtesy(text)` is true for at most `COURTESY_MAX_WORDS` (4)
-  words containing a phrase from `COURTESY_HR` (greetings, thanks, goodbye), matched as whole
-  words after lower-casing and stripping punctuation, and the owner then passes
-  `fillerAfterMs: 0` (S18; the voice turn does). "Dobar dan, kako ste?" waits for its answer in
-  silence; "Dobar dan, koliko košta stol?" is five words and keeps the filler.
+  early filler (`VOICE-20`): `isCourtesy(text)` (`sinks/phrases.ts`) is true for at most
+  `COURTESY_MAX_WORDS` (4) words containing a phrase from `COURTESY_HR` (greetings, thanks,
+  goodbye), matched as whole words after lower-casing and stripping punctuation, and the owner
+  then passes `fillerAfterMs: 0` (S18; the voice turn does). "Dobar dan, kako ste?" waits for its
+  answer in silence; "Dobar dan, koliko košta stol?" is five words and keeps the filler. A short
+  dismissal is treated the same (`VOICE-31`): `isDismissal(text)` is true for at most
+  `DISMISSAL_MAX_WORDS` (6) words, every one of them from `DISMISSAL_WORDS_HR` ("ma ništa, ipak
+  ne treba", "nema veze", "u redu", "ne"), S19; "ne treba mi sastanak" keeps the filler.
 - `textBlock` is spoken only when its text was not already streamed as deltas: the loop's own
   messages (iteration cap, truncation) reach the caller, the model's answer is not repeated.
 - `toolCall` and `toolResult` are no-ops: nothing about tools is spoken.
@@ -522,4 +525,5 @@ prompts, `T` registry and schema, `F` fake Anthropic, `G` fake Supabase (GoTrue 
 `D` the demo pack (handlers, and one scenario per tool through the loop: `D10`, `D12`, `D13`,
 plus the voice refusal `D11`), `E` the loop
 (`loop/orchestrator.test.ts`, `loop/abort.test.ts`), `H` history assembly, `S` the spoken sink
-and `speakable` (`sinks/spoken.test.ts`).
+and `speakable` (`sinks/spoken.test.ts`; the courtesy and dismissal rules `S18`, `S19` in
+`sinks/phrases.test.ts`).

@@ -57,13 +57,12 @@ export { speakable } from './sinks/speakable.js'
 export {
   COURTESY_HR,
   COURTESY_MAX_WORDS,
-  EARLY_FILLERS_HR,
-  FILLER_AFTER_MS,
-  FILLERS_HR,
-  HOLD_MS,
+  DISMISSAL_MAX_WORDS,
+  DISMISSAL_WORDS_HR,
   isCourtesy,
-  SpokenTextSink,
-} from './sinks/spoken.js'
+  isDismissal,
+} from './sinks/phrases.js'
+export { EARLY_FILLERS_HR, FILLER_AFTER_MS, FILLERS_HR, HOLD_MS, SpokenTextSink } from './sinks/spoken.js'
 export type { SpokenEnd, SpokenSinkOptions } from './sinks/spoken.js'
 export { defineTool } from './tools/define.js'
 export type { ToolDefinition, ToolHandlerExtras, ToolPack } from './tools/define.js'

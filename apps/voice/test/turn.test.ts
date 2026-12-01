@@ -632,6 +632,20 @@ describe('a spoken turn', () => {
   )
 
   scenario(
+    'VOICE-31 a short dismissal waits for the answer in silence: no early filler, even as a barge-in',
+    async () => {
+      anthropic.script({ hangUntilAborted: true }, { hangUntilAborted: true })
+      const call = await openCall({ settings: { fillerAfterMs: 20, requestTimeoutMs: 80 } })
+      const dismissal = await (await ask(call, 'Ma ništa, ipak ne treba.')).done
+      expect(dismissal.text).toBe(MESSAGES_HR.request_timeout)
+      expect(dismissal.text).not.toContain(EARLY_FILLER)
+      const request = await (await ask(call, 'Ne treba, nego pročitaj zadnji mail.')).done
+      expect(request.paragraphs).toEqual([EARLY_FILLER, MESSAGES_HR.request_timeout])
+      await call.session.settle()
+    },
+  )
+
+  scenario(
     'W16 the request timeout aborts the loop and is spoken; only the user row is written',
     async () => {
       anthropic.script({ hangUntilAborted: true })
