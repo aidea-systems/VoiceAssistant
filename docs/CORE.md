@@ -20,7 +20,7 @@ packages/core/src/
 │                         third party's message to 200 chars; log-fields.test.ts lints every call site (docs/OPS.md)
 ├── prompts/              DOMAIN_RULES_HR, chat and voice blocks, buildStaticSystemPrompt, buildUserContext
 ├── tools/                defineTool, ToolRegistry, ChannelAllowlist, toAnthropicTool
-├── loop/                 ports, orchestrator, model-call, tool-round, dispatch, history
+├── loop/                 ports, orchestrator, model-call, tool-round, dispatch, history, confirmations (memory, db)
 ├── sinks/                BufferedSink, SpokenTextSink, speakable, phrases (no-filler turns)
 └── test/                 fake-anthropic, fake-supabase, fixtures, tools, harness → exported as @va/core/test
 packages/tools-demo/src/  the example pack: search_items, get_item, create_note
@@ -147,10 +147,12 @@ summary, expiresAt })`. The model tells the user and asks (the chat prompt says 
 
 The id lives in the sink event and the store only: not in a row the model reads, not in a
 request to it, not in a log line (E40, E41 assert this across every request body and log
-line). Stores: `MemoryConfirmationStore` in core (the voice worker's per-call store, the tests'),
-`dbConfirmationStore` in the API over `tool_confirmations`; both run the same contract
-(`confirmationStoreContract` in `@va/core/test`: K01, K02). The preview takes the handler's
-signal and issues nothing once the loop gave up on it. The registry's spoken-channel
+line). Stores: `MemoryConfirmationStore` (the voice worker's per-call store, the tests') and
+`dbConfirmationStore` over `tool_confirmations` (`loop/db-confirmations.ts`, through the
+caller's `ctx.serviceClient`, with `findPendingConfirmation` and `declineConfirmation` for the
+API's pre-stream checks); both run the same contract (`confirmationStoreContract` in
+`@va/core/test`: K01, K02). The preview takes the handler's signal and issues nothing once the
+loop gave up on it. The registry's spoken-channel
 assertion is amended: a tool named for `voice` or `phone` is read-only or confirmed (E45).
 Scenarios E40–E47 (`confirm.test.ts`); the demo pack's `create_note` is the first tool under it
 (D13, D14), the mail pack's `reply_mail` and `flag_mail` the first spoken ones (Part 13c).

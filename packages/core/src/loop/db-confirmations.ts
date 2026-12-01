@@ -1,15 +1,13 @@
-// The chat channel's confirmation store: `tool_confirmations` through the service client, every
-// query by `session_id` and `user_id` (invariant 6). The engine issues, consumes and settles
-// through the port; `prepareChat` checks a confirm and settles a decline before the stream.
-// The table's types are the generated ones (`/db-types` run 2026-11-03, `REL-11`).
-import type {
-  AuthContext,
-  ConfirmationStore,
-  ConsumeMatch,
-  ConsumeResult,
-  PendingConfirmation,
-} from '@va/core'
-import { log } from '@va/core'
+// The DB-backed confirmation store: `tool_confirmations` through the service client, every query
+// by `session_id` and `user_id` (invariant 6). The engine issues, consumes and settles through the
+// port; the API's `prepareChat` checks a confirm and settles a decline before the stream. The
+// table's types are the generated ones (`/db-types` run 2026-11-03, `REL-11`). The client is the
+// caller's (`ctx.serviceClient`), so core still does no I/O of its own.
+import type { AuthContext } from '../auth.js'
+import { log } from '../log.js'
+import type { ConfirmationStore, ConsumeMatch, ConsumeResult, PendingConfirmation } from './ports.js'
+
+const TAG = '[core]'
 
 function table(ctx: AuthContext) {
   return ctx.serviceClient.from('tool_confirmations')
@@ -35,7 +33,7 @@ export function dbConfirmationStore(
         .select('id')
         .single()
       if (error || !data) {
-        log('error', '[api]', 'confirmation insert failed', { ...ids, code: error?.code ?? null })
+        log('error', TAG, 'confirmation insert failed', { ...ids, code: error?.code ?? null })
         return { id: null, ...(error ? { code: error.code } : {}) }
       }
       return { id: data.id }
@@ -59,7 +57,7 @@ export function dbConfirmationStore(
         .gt('expires_at', now)
         .select('id')
       if (error) {
-        log('error', '[api]', 'confirmation consume failed', { ...ids, code: error.code })
+        log('error', TAG, 'confirmation consume failed', { ...ids, code: error.code })
         return 'not_found'
       }
       if (data.length === 1) return 'ok'
@@ -89,7 +87,7 @@ export function dbConfirmationStore(
         .eq('id', id)
         .eq('session_id', sessionId)
         .eq('user_id', ctx.userId)
-      if (error) log('error', '[api]', 'confirmation settle failed', { ...ids, code: error.code })
+      if (error) log('error', TAG, 'confirmation settle failed', { ...ids, code: error.code })
     },
   }
 }
@@ -113,7 +111,7 @@ export async function findPendingConfirmation(
     .abortSignal(signal)
     .maybeSingle()
   if (error) {
-    log('error', '[api]', 'confirmation lookup failed', {
+    log('error', TAG, 'confirmation lookup failed', {
       user_id: ctx.userId,
       session_id: sessionId,
       code: error.code,
@@ -141,7 +139,7 @@ export async function declineConfirmation(
     .select('id')
     .abortSignal(signal)
   if (error) {
-    log('error', '[api]', 'confirmation decline failed', {
+    log('error', TAG, 'confirmation decline failed', {
       user_id: ctx.userId,
       session_id: sessionId,
       code: error.code,

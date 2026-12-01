@@ -17,6 +17,7 @@ export {
   pendingResult,
   stableStringify,
 } from './loop/confirmations.js'
+export { dbConfirmationStore, declineConfirmation, findPendingConfirmation } from './loop/db-confirmations.js'
 export { dispatchTool, dispatchToolWithTimeout } from './loop/dispatch.js'
 export type { DispatchContext, DispatchResult, ToolOutcome } from './loop/dispatch.js'
 export { applyMessageCacheBreakpoint, assembleHistory, withoutToolBlocks } from './loop/history.js'

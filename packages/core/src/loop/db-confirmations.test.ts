@@ -3,9 +3,10 @@
 // Postgres (the pgTAP test runs that statement twice).
 import { describe, expect, it } from 'vitest'
 
-import { authAs, confirmationStoreContract, db, reset, SESSION_MEMBER_CHAT, USERS, uuid } from '@va/core/test'
-
-import { dbConfirmationStore, declineConfirmation } from '../src/chat/confirmations.js'
+import { confirmationStoreContract } from '../test/confirmation-store-contract.js'
+import { SESSION_MEMBER_CHAT, USERS, uuid } from '../test/fixtures.js'
+import { authAs, db, reset } from '../test/harness.js'
+import { dbConfirmationStore, declineConfirmation } from './db-confirmations.js'
 
 describe('dbConfirmationStore', () => {
   it('K02: keeps the confirmation store contract', async () => {
