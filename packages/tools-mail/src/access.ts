@@ -6,6 +6,7 @@ import type { AuthContext, Channel } from '@va/core'
 
 import type { DocumentSource } from './attachments.js'
 import type { MailboxGate } from './mailbox-gate.js'
+import type { FoundRecipients } from './people.js'
 import type { MessageRefs } from './refs.js'
 import { createGraphClient, type GraphClient, GraphError } from './graph.js'
 
@@ -40,6 +41,9 @@ export interface MailDeps {
   gate: MailboxGate
   /** Cognilion documents for attachments (Part 15); absent where Landmark is not configured. */
   documents?: DocumentSource | undefined
+  /** The addresses `find_recipient` returned per user: on a call, the only ones `send_mail`
+   * takes (decision 0021). */
+  found: FoundRecipients
 }
 
 export type AccessFailure = { error: 'outlook_not_connected' } | { error: 'outlook_unavailable' }

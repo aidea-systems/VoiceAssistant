@@ -141,7 +141,8 @@ the user saw or heard), `outcome` (`pending` → `executed` | `failed` | `declin
 the service role, by `session_id` and `user_id`; the consume is one conditional UPDATE that
 sets `confirmed_at` where it is still null (`outcome = 'pending' AND confirmed_at IS NULL AND
 expires_at > now()` plus the four match columns), so it wins once, before any settle.
-The voice worker keeps its confirmations in memory for a call and writes nothing here. The migration is
+The voice worker writes its calls' confirmations here the same way, under the call's session
+(`VOICE-22`, 2026-12-01), so the daily mail cap counts them. The migration is
 on the dev project and the types are generated (`REL-11`, 2026-11-03).
 
 ### `user_integrations` (`20261104100000_user_integrations.sql`, Part 13a)

@@ -1,6 +1,7 @@
-// Z29–Z37: send_mail (new mail, chat only) under the write protocol, through the real loop: the
-// recipient allowlist (own domain, someone the user wrote to; never someone who only wrote), the
-// daily cap shared with reply_mail, the confirmed send, and the refusals. They assert the Graph
+// Z29–Z37, Z49, Z51: send_mail under the write protocol, through the real loop: the recipient
+// allowlist (own domain, someone the user wrote to; never someone who only wrote), on a call only
+// people find_recipient found (decision 0021), the daily cap shared with reply_mail, the
+// confirmed send, and the refusals. They assert the Graph
 // requests, the confirmation store and what the model got.
 import { beforeEach, describe, expect } from 'vitest'
 
@@ -20,6 +21,7 @@ import {
 
 import { FakeGraph, type FakeMessage, installMailbox } from '../test/fake-graph.js'
 import { createMailPack, MAIL_READ_TOOLS, MAIL_WRITE_TOOLS, type MailTokenProvider } from './index.js'
+import { SPOKEN_MAIL_MAX } from './tools/send-mail.js'
 
 const graph = new FakeGraph()
 const token: MailTokenProvider = async () => 'at-current'
@@ -260,21 +262,115 @@ describe('send_mail', () => {
   )
 
   scenario(
-    'Z35 never on a call: not advertised on voice or phone, and refused even when forced',
+    'Z35 on a call (decision 0021): an address find_recipient did not return is refused before any confirmation, and so is a text too long to read out',
     async () => {
       const ctx = await authAs('member')
-      anthropic.script(answer('Bok.'))
-      await runChat(ctx, 'Bok', world('voice').opts)
-      expect(anthropic.calls[0]!.body.tools!.map((t) => t.name)).not.toContain('send_mail')
-
-      const forced: ChannelAllowlist = { ...ALLOWLIST, phone: [...SPOKEN, 'send_mail'] }
-      const w = world('phone', forced)
-      anthropic.script(callTools(toolUse('send_mail', MAIL)), answer('Ne.'))
-      const run = await runChat(ctx, 'Pošalji mail.', w.opts)
-      expect(run.sink.toolResults[0]!.isError).toBe(true)
-      expect(JSON.stringify(run.sink.toolResults[0]!.output)).toContain('chat_only')
+      const w = world('phone')
+      const ana = { to: ['ana@dobavljac.hr'], cc: [], subject: 'Narudžba', text: 'Stiže u petak.' }
+      anthropic.script(
+        callTools(toolUse('send_mail', ana)),
+        callTools(toolUse('find_recipient', { name: 'Ana Kovač' })),
+        callTools(toolUse('send_mail', { ...ana, text: 'x'.repeat(SPOKEN_MAIL_MAX + 1) })),
+        answer('Ne mogu.'),
+      )
+      const run = await runChat(ctx, 'Pošalji Ani.', w.opts)
+      const [unfound, found, long] = run.sink.toolResults
+      expect(unfound!.isError).toBe(true)
+      expect(JSON.stringify(unfound!.output)).toContain('recipient_not_found: ana@dobavljac.hr')
+      expect(found!.isError).toBe(false)
+      expect(long!.isError).toBe(true)
+      expect(JSON.stringify(long!.output)).toContain('mail_too_long')
       expect(run.sink.confirms).toHaveLength(0)
+      expect(w.store.rows).toHaveLength(0)
       expect(sends()).toHaveLength(0)
+    },
+  )
+
+  scenario(
+    'Z49 on a call: found by name, the preview names each recipient and spells the address before the subject and text; "da" sends exactly that mail',
+    async () => {
+      const ctx = await authAs('member')
+      const w = world('voice')
+      const mail = { to: ['ana@dobavljac.hr'], cc: [COLLEAGUE], subject: 'Narudžba', text: 'Stiže u petak.' }
+      anthropic.script(
+        callTools(toolUse('find_recipient', { name: 'Ana Kovač' })),
+        callTools(toolUse('find_recipient', { name: 'Kolega' })),
+        callTools(toolUse('send_mail', mail)),
+        answer('Da pošaljem?'),
+      )
+      graph.reset()
+      installMailbox(graph, {
+        messages: [
+          ...MESSAGES,
+          {
+            id: 'AAMkAD-kolega',
+            subject: 'Plan',
+            from: { name: 'Kolega Kolegić', address: COLLEAGUE },
+            to: [ME],
+            received: '2026-11-22T08:00:00Z',
+            body: 'Evo plana.',
+          },
+        ],
+      })
+      const first = await runChat(
+        ctx,
+        'Pošalji Ani Kovač da narudžba stiže u petak, kolegi u kopiju.',
+        w.opts,
+      )
+      const summary =
+        'Poslat ću novu poruku. Prima: Ana Kovač s vanjske domene dobavljac.hr, adresa ana et dobavljac točka hr; u kopiji: Kolega Kolegić, adresa kolega et va točka test. Predmet: „Narudžba“. Tekst glasi: „Stiže u petak.“'
+      expect(first.sink.confirms[0]).toMatchObject({ tool: 'send_mail', summary })
+      expect(sends()).toHaveLength(0)
+
+      anthropic.script(callTools(toolUse('send_mail', mail)), answer('Poslano.'))
+      const run = await runChat(ctx, 'Da.', {
+        ...w.opts,
+        sessionId: first.sessionId,
+        parentId: first.rows().at(-1)!.id as string,
+        extras: { confirmation: { id: first.sink.confirms[0]!.id } },
+      })
+      expect(run.sink.toolResults[0]!.output).toMatchObject({ sent: true, to: mail.to, cc: mail.cc })
+      expect(sends()).toHaveLength(1)
+      expect(sends()[0]!.body).toMatchObject({
+        message: {
+          subject: 'Narudžba',
+          toRecipients: [{ emailAddress: { address: 'ana@dobavljac.hr' } }],
+          ccRecipients: [{ emailAddress: { address: COLLEAGUE } }],
+        },
+      })
+      expect(w.store.rows[0]).toMatchObject({ outcome: 'executed' })
+    },
+  )
+
+  scenario(
+    'Z51 on a call the read-back renews the find: found at minute 0, read back at 29, a "da" at 31 still sends',
+    async () => {
+      const ctx = await authAs('member')
+      let t = Date.parse('2026-11-25T10:00:00Z')
+      const pack = createMailPack({ token, fetch: graph.fetch, refStart: 1, clock: () => new Date(t) })
+      const store = new MemoryConfirmationStore()
+      const opts = { channel: 'voice' as const, packs: [pack], allowlist: ALLOWLIST, confirmations: store }
+      const mail = { to: ['ana@dobavljac.hr'], cc: [], subject: 'Narudžba', text: 'Stiže u petak.' }
+      anthropic.script(callTools(toolUse('find_recipient', { name: 'Ana Kovač' })), answer('Što da napišem?'))
+      const found = await runChat(ctx, 'Pošalji Ani Kovač mail.', opts)
+      t += 29 * 60_000
+      anthropic.script(callTools(toolUse('send_mail', mail)), answer('Da pošaljem?'))
+      const first = await runChat(ctx, 'Da narudžba stiže u petak.', {
+        ...opts,
+        sessionId: found.sessionId,
+        parentId: found.rows().at(-1)!.id as string,
+      })
+      expect(first.sink.confirms).toHaveLength(1)
+      t += 2 * 60_000
+      anthropic.script(callTools(toolUse('send_mail', mail)), answer('Poslano.'))
+      const run = await runChat(ctx, 'Da.', {
+        ...opts,
+        sessionId: found.sessionId,
+        parentId: first.rows().at(-1)!.id as string,
+        extras: { confirmation: { id: first.sink.confirms[0]!.id } },
+      })
+      expect(run.sink.toolResults[0]!.output).toMatchObject({ sent: true })
+      expect(sends()).toHaveLength(1)
     },
   )
 

@@ -27,7 +27,7 @@ describe('the Landmark pack on a call', () => {
     for (const role of ['admin', 'member'] as const) {
       for (const channel of ['voice', 'phone'] as const) {
         const tools = registry.anthropicTools({ role }, channel, null)
-        expect(tools).toHaveLength(19)
+        expect(tools).toHaveLength(21)
         const strict = tools.filter((t) => t.strict === true)
         expect(strict.length).toBeLessThanOrEqual(MAX_STRICT_TOOLS)
         expect(strict.reduce((n, t) => n + countOptionalParams(t.input_schema), 0)).toBeLessThanOrEqual(
@@ -36,6 +36,7 @@ describe('the Landmark pack on a call', () => {
         // The writes a caller confirms keep strict: their input is what the preview reads out.
         expect(tools.find((t) => t.name === 'reply_mail')?.strict).toBe(true)
         expect(tools.find((t) => t.name === 'flag_mail')?.strict).toBe(true)
+        expect(tools.find((t) => t.name === 'send_mail')?.strict).toBe(true)
       }
     }
   })
@@ -54,8 +55,10 @@ describe('the Landmark pack on a call', () => {
       'read_mail',
       'search_mail',
       'list_calendar',
+      'find_recipient',
       'reply_mail',
       'flag_mail',
+      'send_mail',
       ...LANDMARK_TOOLS,
     ])
     expect(withPack.phone).toEqual(withPack.voice)

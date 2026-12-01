@@ -252,6 +252,10 @@ in-process worker removes the function's cold start (~1.5 s) and the HTTP hop.
 | 2026-11-12 | `5f9b4c1` | Haiku 5.5 with Landmark's latency work on LandmarkDev (session reuse, one listing call, short descriptions, the help search read right; three repeats) | `claude-haiku-5-5`, `low`  | 0.70 s / 0.73 s (the filler); first answer 2.65 s / 4.31 s                                                        | 2.85 s / 4.99 s        | 1.79   | 24  |
 | 2026-11-24 | `2d3131f` | before `API-20`: `list_calendar` one day per call (the general questions, three repeats)                                                               | `claude-sonnet-5-5`, `low` | 0.70 s / 0.92 s (the filler); first answer 2.07 s / 3.23 s                                                        | 2.60 s / 3.47 s        | 1.00   | 36  |
 | 2026-11-24 | `f30995b` | after `API-20`: `list_calendar` takes `days` (a longer description in every voice request; same questions and repeats)                                 | `claude-sonnet-5-5`, `low` | 0.70 s / 2.24 s (the filler; the p95 is the courtesy `hello`, which gets no filler); first answer 1.47 s / 3.39 s | 2.09 s / 3.88 s        | 1.00   | 36  |
+| 2026-12-01 | `7a3a54b` | before decision 0021: `main` after `CORE-18` (the general questions with the Landmark pack, three repeats)                                             | `claude-sonnet-5-5`, `low` | 0.70 s / 1.88 s (the filler; the p95 is the courtesy `hello`); first answer 1.99 s / 3.50 s                       | 2.69 s / 3.51 s        | 1.00   | 36  |
+| 2026-12-01 | `bd1b12c` | after decision 0021: `find_recipient` and `send_mail` on the call, one rule line (same questions and repeats)                                          | `claude-sonnet-5-5`, `low` | 0.71 s / 1.98 s; first answer 2.10 s / 3.75 s                                                                     | 2.68 s / 4.56 s        | 1.03   | 36  |
+
+**Decision 0021, new mail on a call (2026-12-01).** Two more tool descriptions and a rule line on every call request. The first answer's p50 moved 1.99 → 2.10 s and the medians per question went both ways (q04, q06 faster; q01, q07 slower). The whole answer's p95 (4.56 s) is q01's first repeat, 11.5 s: the run's one prompt-cache miss and its first request with the new tool set, i.e. the strict-tool grammar compiled cold (measured the same day: 8.6–10.6 s for a schema set the API has not seen, 0.65 s without `strict`). Without it the run matches the one before; the cold first request after a deploy is the open lever (strict off on calls, not yet decided).
 
 **The early filler and the catalogue block (2026-11-09).** Two levers from Landmark's tuning
 list, measured together on the local stack, three repeats, the nine seeded items. The early
@@ -509,11 +513,15 @@ yes or no: a closed set of Croatian answers matched whole after normalisation ("
 the turn (`extras.confirmation`, consumed once by dispatch); a no settles the write as declined
 and the turn is a plain one; anything else ("da, ali…", a question) is a plain turn with the
 write still waiting; a pending write older than five minutes is forgotten (`confirmation
-expired`). The store is the call's `MemoryConfirmationStore`. Logs: `confirmation answered`
+expired`). The store is `dbConfirmationStore` over `tool_confirmations`, the call's session and
+user on every query, as on chat, so the daily mail cap counts the call's writes (`VOICE-22`, W49;
+until 2026-12-01 a call kept them in memory). Logs: `confirmation answered`
 (`answer`), `confirmation expired`; never the text. W35–W39. The spoken writes are the mail
 pack's `reply_mail` and `flag_mail` (Part 13c, the reasons in their allowlist commit): W42 (the
 preview is heard before the question, "da" sends one reply to the sender), W43 ("ne" sends
-nothing). Once confirmed, a write runs to its real outcome even if the caller barges in or it
+nothing), W49 (a reply confirmed on a call counts toward the daily cap); and since decision 0021
+`send_mail`, to someone `find_recipient` found by name: W50 (the preview names the recipient and
+spells the address, "da" sends exactly that mail). Once confirmed, a write runs to its real outcome even if the caller barges in or it
 takes longer than the 6 s tool timeout (`CONFIRMED_WRITE_TIMEOUT_MS`, `docs/CORE.md`).
 
 ## The phone channel (Part 11; 11a and 11b built 2026-11-03)
@@ -628,8 +636,10 @@ scenario's deferred rows never land in the next one's world.
 | W17        | a failed save is logged without the text; the next turn still saves; no log line carries the words                                                                                                                                                                                                                                                            |
 | W18        | a pino line loses every `lk.pii.*` key; the stdout wrapper rewrites what LiveKit would write                                                                                                                                                                                                                                                                  |
 | W19        | the session's turn handling: Soniox end of turn, VAD interruption, no preemptive generation, no recording                                                                                                                                                                                                                                                     |
-| W20        | `VOICE_ALLOWLIST` names the two demo reads, the four mail reads and the two confirmed mail writes; every one read-only or confirmation-required; an unknown or a plain write tool fails at load; nothing on chat                                                                                                                                              |
+| W20        | `VOICE_ALLOWLIST` names the two demo reads, the five mail reads (`find_recipient` since decision 0021) and the three confirmed mail writes (`send_mail` since 0021); every one read-only or confirmation-required; an unknown or a plain write tool fails at load; nothing on chat                                                                            |
 | W45–W47    | the Landmark pack on a call (Part 14, `docs/LANDMARK.md`): the spoken allowlist gains the thirteen only when the pack is registered; a Director's turn reads Landmark's gate as the caller, posts with `channel: voice` and speaks from the clamped data, the warm-up sending the turn's tools; a Sales caller is neither shown nor allowed the finance tools |
+| W48        | the whole spoken set with the Landmark pack, every role, voice and phone, stays within the API's strict-tool limits (20 tools, 24 optional parameters, `CORE-18`); the confirmed writes keep strict                                                                                                                                                           |
+| W49, W50   | `VOICE-22`: a reply confirmed on a call is a `tool_confirmations` row of the call and counts toward the daily cap; decision 0021: new mail to someone `find_recipient` found, the preview with the spelled address, "da" sends exactly it (`confirm.test.ts`)                                                                                                 |
 | W21        | the channel setting `holdMs` reaches the sink: with a 10 ms hold a one-sentence answer the model stalls after is spoken within 100 ms (`V-10`)                                                                                                                                                                                                                |
 
 ```

@@ -4,8 +4,8 @@
 // is rare enough that counting it errs on the safe side. Two confirmations answered at the same
 // moment (two tabs) can both pass before either is settled; the cap may be exceeded by one. Counted from the user's own
 // `tool_confirmations` rows (the chat's audit of every write), read as the user and scoped to
-// them explicitly. A call keeps its confirmations in memory, so a reply made on a call is not in
-// the count (backlog VOICE-22).
+// them explicitly. A call writes its confirmations to the same table (VOICE-22), so mail
+// confirmed on a call counts too.
 import type { AuthContext } from '@va/core'
 
 import { zagrebDay, zagrebDayBounds } from './zagreb.js'
@@ -18,10 +18,9 @@ export type SendCapFailure = { error: 'send_limit_reached'; limit: number }
 
 /** Null while the user may still send today; the failure once the cap is reached. `self` is the
  * confirmation the confirmed turn is running under: already marked confirmed in the table, it is
- * left out so a send does not count itself. Only a table row can be left out: a call keeps its
- * confirmations in memory (ids like `cf-0001-…`, not uuids), which are never counted anyway, and
- * a filter on such an id is refused by Postgres (22P02), which made every reply on a call fail
- * (VOICE-23). Throws when the count cannot be read (a write is never let
+ * left out so a send does not count itself. Only a uuid is used as a filter: a non-uuid id (the
+ * in-memory store's `cf-0001-…`, a call's store until VOICE-22) is refused by Postgres (22P02),
+ * which made every reply on a call fail (VOICE-23). Throws when the count cannot be read (a write is never let
  * through on a guess). */
 export async function checkSendCap(
   ctx: AuthContext,

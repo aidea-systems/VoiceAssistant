@@ -1,7 +1,7 @@
 // The write protocol's building blocks (docs/plan/12-write-protocol.md, decision 0015): the
 // stable hash that ties a confirmation to the exact input the user saw summarised, the result
 // the model reads while a confirmation is pending (it carries no id), the expiry, and an
-// in-memory store (the voice worker's per-call store, and the reference the tests use).
+// in-memory store (the reference the tests use; chat and calls use `dbConfirmationStore`).
 import { createHash } from 'node:crypto'
 
 import type { Channel } from '../channel.js'
@@ -64,9 +64,9 @@ interface MemoryRow extends PendingConfirmation {
 }
 
 /**
- * Confirmations kept in memory: the voice worker's store for one call (a call is one process and
- * its ids mean nothing outside it), and the fakes' store in the engine tests. The same contract
- * as the API's DB-backed store (`confirmationStoreContract` in the test helpers runs both): a
+ * Confirmations kept in memory: the fakes' store in the engine tests (until VOICE-22 also a
+ * call's store; a call now writes `tool_confirmations` like chat). The same contract as the
+ * DB-backed store (`confirmationStoreContract` in the test helpers runs both): a
  * consume wins once, the row is used from then on. `rows` is readable so a test can assert what
  * was issued and settled.
  */

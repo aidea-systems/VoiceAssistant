@@ -344,6 +344,7 @@ describe('POST /chat stream', () => {
       expect(JSON.stringify(call0.body.messages.at(-1))).toMatch(/"role":"system".*Danas je .*2026\./)
       expect(call0.body.tools!.map((t) => t.name)).toEqual([
         'create_note',
+        'find_recipient',
         'flag_mail',
         'get_item',
         'list_calendar',

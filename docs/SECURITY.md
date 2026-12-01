@@ -119,12 +119,15 @@ on a call with the domain when it is not the user's own, since a display name is
 choose) and on a call is read out verbatim before the caller answers; quotation marks in a
 subject or name are made plain so they cannot imitate the summary; the reply is a plain-text body
 with no invisible character; once confirmed, a write runs to its real outcome and a send whose
-outcome is unknown is never retried (`write_outcome_unknown`). New mail (`send_mail`, decision 0019) is chat only and goes only to the user's own domain or to people the user has written to
+outcome is unknown is never retried (`write_outcome_unknown`). New mail (`send_mail`, decision 0019) goes only to the user's own domain or to people the user has written to
 (Sent Items; never merely someone who wrote to the user, since an injected request comes from its
 own sender), checked before the confirmation and again before sending; the preview lists every
 recipient before anything the model wrote, and its description forbids sending because a
 message asks for it or passing other mail on. At most 20 confirmed mail writes per user and day, replies and new mail
-together (`API-16`). An attachment (decision 0020) is one Cognilion document, read as the
+together (`API-16`), calls included (`VOICE-22`). On a call (decision 0021) `send_mail` takes
+only an address `find_recipient` returned to the same user, which finds by name only people the
+user wrote to and colleagues at the user's domain who wrote, never an outsider who only wrote;
+the preview reads each recipient's name and the address spelled out. An attachment (decision 0020) is one Cognilion document, read as the
 caller through Landmark's `assistant-api` under the rule its own download link applies; the
 preview names the file and its size (read out on a call) and the document id is bound by the
 confirmation's hash; only a document `list_documents_for_entity` showed that user in the last 30 minutes can be named at all (an id from an email opens nothing); the file comes before the model's text in the preview; the bytes are bounded at 3,000,000 on both sides, read again right before the send (a failure sends nothing), never kept or logged, and the file name never logged (it is kept where the subject is).

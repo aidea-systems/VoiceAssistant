@@ -7,6 +7,7 @@ import {
   buildStaticSystemPrompt,
   buildUserContext,
   type ChannelSettings,
+  dbConfirmationStore,
   log,
   type LoopHooks,
   MESSAGES_HR,
@@ -17,7 +18,6 @@ import {
 import type { AppDeps } from '../deps.js'
 import { SseEventSink } from '../sse/sink.js'
 import { SSEWriter } from '../sse/writer.js'
-import { dbConfirmationStore } from './confirmations.js'
 import { backfillTitleIfNew, type ChatPrep } from './prepare.js'
 import { dbMessageStore } from './store.js'
 

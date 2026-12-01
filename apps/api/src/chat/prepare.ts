@@ -10,6 +10,8 @@ import {
   assembleHistory,
   type ChannelSettings,
   dateContext,
+  declineConfirmation,
+  findPendingConfirmation,
   type InMemoryMessage,
   log,
 } from '@va/core'
@@ -17,7 +19,6 @@ import type { Json } from '@va/db'
 
 import { failResponse } from '../errors.js'
 import { checkChatRateLimit } from '../rate-limit.js'
-import { declineConfirmation, findPendingConfirmation } from './confirmations.js'
 import { sanitizeRoute } from './route-context.js'
 
 export const MAX_MESSAGE_LENGTH = 4000

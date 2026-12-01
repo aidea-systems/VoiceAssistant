@@ -1,6 +1,6 @@
 # Backlog — release
 
-Ids: REL-20 (next free)
+Ids: REL-21 (next free)
 
 Things written but not live: migrations to apply (dev first, with the check to run after), secrets
 to set, and checks nobody has run. Tick an item when it is done on every environment it names.
@@ -9,6 +9,14 @@ three sets of checks) and says how to paste the results back.
 
 ## Open
 
+- [ ] REL-20 · decision 0021: new mail on a call, by name. Deploy, then on a phone call: "pošalji
+      {someone you have written to} mail da {short text}" → the call names the person and spells
+      the address, the subject and the text → "da" → the mail arrives from your Outlook and is in
+      Sent Items; again with "u privitku {a Cognilion document listed on the call}" → the file is
+      named in the read-back → sent with it; a name of someone who only wrote to you from outside
+      your domain is not found; "ne" sends nothing. Then `/bench-voice` (two more tool
+      descriptions and one rule line on every call request). No migration, no Entra change, no
+      new secret.
 - [ ] REL-19 · decision 0020: Cognilion attachments live. Order: (1) David runs
       `docs/requests/landmark-documents-request.md` in the Landmark repo and deploys
       `assistant-api` to Landmark **dev** (`nxvbglegqcgxlxvyfuht`) only (done 2026-11-27, manifest `aac66994…`); (2) here (done

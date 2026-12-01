@@ -8,11 +8,12 @@ import {
   type AllowedTools,
   type AuthContext,
   dateLine,
+  dbConfirmationStore,
+  declineConfirmation,
   type ErrorCode,
   errorReason,
   log,
   type ConfirmEvent,
-  MemoryConfirmationStore,
   MESSAGES_HR,
   type SpokenEnd,
 } from '@va/core'
@@ -91,9 +92,6 @@ export class CallSession {
   private saves: Promise<unknown> = Promise.resolve()
   /** The call's own rows so far, the model's history (tool rounds included; VOICE-5). */
   private readonly rows: CallRow[] = []
-  /** The call's pending confirmations (the write protocol); a call is one process, so memory
-   * is the store. Part 12b reads the ids back from the sink's `confirm` for the yes/no turn. */
-  readonly confirmations = new MemoryConfirmationStore()
   /** The write the model asked about last, until the caller answers or it expires. */
   private pendingConfirmation: ConfirmEvent | null = null
   private readonly maxTurns: number
@@ -281,7 +279,7 @@ export class CallSession {
     )
     // A pending write: "da" carries its id into dispatch, "ne" settles it, anything else is a
     // plain turn with the write still waiting (Part 12b). Decided here, never by the model.
-    const confirmation = await this.answerPending(io.userText, ids)
+    const confirmation = await this.answerPending(io.userText, ctx, ids)
     const result = await runVoiceTurn({
       deps: this.deps,
       ctx,
@@ -292,7 +290,10 @@ export class CallSession {
       say: io.say,
       end: io.end,
       signal: io.signal,
-      confirmations: this.confirmations,
+      // The call's writes are rows of its session in `tool_confirmations`, like chat's, so the
+      // daily mail cap counts what was confirmed on a call (VOICE-22). The id still comes back
+      // only through the sink's `confirm`, for the yes/no turn (Part 12b).
+      confirmations: dbConfirmationStore(ctx, this.identity.sessionId, this.deps.clock),
       ready,
       warm: this.warm,
       warmWaitMs: this.warmWaitMs,
@@ -400,6 +401,7 @@ export class CallSession {
 
   private async answerPending(
     userText: string,
+    ctx: AuthContext,
     ids: Record<string, unknown>,
   ): Promise<{ id: string } | null> {
     const pending = this.pendingConfirmation
@@ -415,10 +417,15 @@ export class CallSession {
     this.pendingConfirmation = null
     log('info', LOG_TAG, 'confirmation answered', { ...ids, tool: pending.tool, verdict })
     if (verdict === 'yes') return { id: pending.id }
-    await this.confirmations.decline(pending.id, {
-      sessionId: this.identity.sessionId,
-      userId: this.identity.userId,
-    })
+    // A failed update is logged by the store; the row then expires unconfirmed, which the cap
+    // does not count either.
+    await declineConfirmation(
+      ctx,
+      this.identity.sessionId,
+      pending.id,
+      this.deps.clock(),
+      new AbortController().signal,
+    )
     return null
   }
 
