@@ -16,7 +16,9 @@ The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
   `INTERRUPT_MIN_MS` 50, `INTERRUPT_ON` `vad`, `docs/VOICE.md` → Settings); the trunk's Krisp NC
   removes noise, not voices
 - **What happens:** 50 ms of nearby speech stops the agent, and nearby speech while it is silent is
-  answered as if the caller said it
+  answered as if the caller said it. In the next call (session `1fcc8b5f…`) a colleague's words
+  took the turn after a reply's read-back, so the caller's "da" never counted; the reply was
+  rightly not sent (only a closed set of yeses confirms, `answers.ts`)
 - **Options, not taken:** LiveKit's voice isolation (Krisp VIVA telephony,
   `@livekit/agents-plugin-krisp`, `voiceIsolationTelephony()`) removes other speakers but is
   metered (100 free minutes a month on Build, 1,000 on Ship, then $0.0012/min; checked
