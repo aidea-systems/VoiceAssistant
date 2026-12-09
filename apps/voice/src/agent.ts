@@ -353,6 +353,8 @@ export default defineAgent<UserData>({
 // The CLI (`dev`, `start`) runs only when this file is the process entry; the job runner
 // imports it for the default export.
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  // Said once per worker start, so the mode is in the log before the first call (decision 0023).
+  if (env.PHONE_PIN_ROLES.length === 0) log('warn', LOG_TAG, 'phone pin off', {})
   cli.runApp(
     new ServerOptions({
       agent: fileURLToPath(import.meta.url),

@@ -1,6 +1,6 @@
 # Backlog — release
 
-Ids: REL-21 (next free)
+Ids: REL-22 (next free)
 
 Things written but not live: migrations to apply (dev first, with the check to run after), secrets
 to set, and checks nobody has run. Tick an item when it is done on every environment it names.
@@ -9,6 +9,17 @@ three sets of checks) and says how to paste the results back.
 
 ## Open
 
+- [ ] REL-21 · decision 0023: calls without the keypad PIN. The code ships with the PIN on; this
+      item is the operator switching it off, in the order of `docs/RELEASE-RUNBOOK.md` → Calls
+      without the keypad PIN: (1) LiveKit support enables `allowed_addresses` for the project,
+      then the inbound trunk is replaced with the same trunk plus Twilio's signalling ranges, and
+      a call from the enrolled phone still reaches the greeting; (2) deploy, then
+      `PHONE_PIN_ROLES=none` in `/etc/va/voice.env` and the worker recreated: one `phone pin off`
+      line at start; (3) a call from the enrolled phone hears "Dobar dan, ovdje asistent tvrtke.
+      Izvolite." with no PIN prompt and the `phone gate` line carries `"pin_used":false`; a phone
+      that is not enrolled is refused as before. Never (2) before (1): until the trunk is
+      restricted, a SIP request from anywhere with an enrolled number in it is admitted. What
+      remains open after all three is `VOICE-33`. No migration, no new secret.
 - [ ] REL-20 · decision 0021: new mail on a call, by name. Deploy, then on a phone call: "pošalji
       {someone you have written to} mail da {short text}" → the call names the person and spells
       the address, the subject and the text → "da" → the mail arrives from your Outlook and is in

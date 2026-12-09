@@ -1,10 +1,26 @@
 # Backlog — voice
 
-Ids: VOICE-33 (next free)
+Ids: VOICE-34 (next free)
 
 The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
 
 ## Open
+
+### VOICE-33 · High · OQ: with the PIN off, a forged caller ID is the caller
+
+- **Check:** By design (decision 0023, 2026-12-07); the trunk's state by reading
+  `docs/DEPLOY-RUNBOOK.md` → 11.2 and LiveKit's inbound trunk page, not by an attempt
+- **Where:** `apps/voice/src/phone/gate.ts` under `PHONE_PIN_ROLES=none` (`W53`); the LiveKit
+  inbound trunk, created with `numbers` only
+- **What happens:** nothing while the PIN is on (the default). Under `none`, whoever presents an
+  enrolled number is that caller for the call: mail and calendar read out, Landmark's figures
+  under the caller's role, mail sent from the caller's mailbox after a spoken "da"; no lockout
+  marks an attempt. Until `REL-21` step 1 the number does not even have to come through the
+  telephone network: the trunk accepts SIP from any address
+- **Fix direction:** `REL-21` step 1 closes the direct SIP path. For a caller ID forged through
+  the telephone network: keep the PIN and let the phone send it (a contact saved as
+  `+385800410083,,1234#`; decision 0023, alternatives), or ask for the PIN only before a write,
+  or a spoken passphrase; none built
 
 ### VOICE-32 · Low · OQ: other people talking near the caller interrupt the agent and become turns
 

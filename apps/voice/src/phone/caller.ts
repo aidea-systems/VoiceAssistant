@@ -28,7 +28,8 @@ export type CallerResolution =
   | { kind: 'refused'; reason: 'withheld' | 'unknown' | 'no_pin' }
 
 export interface PinPolicy {
-  /** Roles that must enter a PIN (decision 0013: every role during the pilot). */
+  /** Roles that must enter a PIN: every role unless `PHONE_PIN_ROLES` says otherwise (decision
+   * 0013); empty when it says `none`, and then the enrolled number is the whole check (0023). */
   roles: readonly Role[]
   maxFailures: number
   lockMs: number

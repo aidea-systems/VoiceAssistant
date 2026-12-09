@@ -427,6 +427,76 @@ number to another user set `active = false` on the old row first. To reset a loc
 To change a PIN, update `pin_hash` with a new hash. To revoke a caller, set `active = false`
 (their sessions keep pointing at the row) or delete the row.
 
+Under `PHONE_PIN_ROLES=none` (the next section) nobody is asked for the PIN and a row without a
+hash is admitted. Set a hash anyway: a caller enrolled without one is refused (`no_pin`) the day
+the PIN is switched back on.
+
+## Calls without the keypad PIN (decision 0023, `REL-21`)
+
+Read `docs/decisions/0023-the-keypad-pin-can-be-switched-off.md` first. Under `none` the enrolled
+number is all that says who is calling, so step 1 comes before step 2, not after.
+
+**1. Only Twilio may send calls to the trunk.** Today the trunk accepts a call from any address.
+
+1. Ask LiveKit support to enable `allowed_addresses` for the project (their inbound trunk page:
+   "must be enabled for your project before you can use it"; until then "the list is saved but
+   not enforced"). Wait for their confirmation.
+2. On the VM, where `lk` is signed in: `lk sip inbound list`. Note the trunk's id (`ST_…`), name
+   and numbers.
+3. Write `inbound-trunk-update.json` in the scratch folder. It is the whole trunk without the
+   `trunk` wrapper: a file replaces the trunk, and a field left out is cleared, so restate what
+   step 2 showed (name, numbers, Krisp as in `docs/DEPLOY-RUNBOOK.md` → 11.2):
+
+```json
+{
+  "name": "twilio-hr",
+  "numbers": ["+385…"],
+  "krispEnabled": true,
+  "allowedAddresses": [
+    "54.172.60.0/30",
+    "54.244.51.0/30",
+    "54.171.127.192/30",
+    "35.156.191.128/30",
+    "54.65.63.192/30",
+    "54.169.127.128/30",
+    "54.252.254.64/30",
+    "177.71.206.192/30"
+  ]
+}
+```
+
+The list is every range under "Regional signaling IP gateways" on Twilio's page "IP Addresses
+for Elastic SIP Trunking Services" (`https://www.twilio.com/docs/sip-trunking/ip-addresses`),
+read on 2026-12-07. Twilio says to allow all regions, not only the European two. Compare with
+the page before you paste.
+
+```sh
+lk sip inbound update --id ST_… inbound-trunk-update.json
+lk sip inbound list
+```
+
+Check: a few seconds later a call from the enrolled phone still reaches the greeting. If it
+rings out, put the trunk back with the same file without `allowedAddresses` and compare the
+list with Twilio's page.
+
+**2. The switch.** On the VM, `nano /etc/va/voice.env` and add the line `PHONE_PIN_ROLES=none`
+(change the line if the file already has one), then recreate the worker (`--force-recreate`: a
+changed env file alone does not replace the container):
+
+```sh
+cd /opt/va/app && docker compose -f deploy/compose.prod.yml up -d --force-recreate voice
+docker compose -f deploy/compose.prod.yml logs --since 2m voice | grep 'phone pin off'
+```
+
+Expect one `phone pin off` line. No line means the worker did not read the value.
+
+**3. The call.** From the enrolled phone: "Dobar dan, ovdje asistent tvrtke. Izvolite." and no
+PIN prompt; the `phone gate` log line carries `"pin_used":false`. From a phone that is not
+enrolled: "Ovaj broj nije prijavljen…" and the hang-up, as before.
+
+**Back on:** delete the line (or set `PHONE_PIN_ROLES=admin,member`) and recreate the worker the
+same way. The trunk restriction stays.
+
 ## Connecting Outlook (Part 13a: `REL-12`, `REL-14`, `REL-13`)
 
 For an operator who has not used Entra before. Do it after the administrator's reply to

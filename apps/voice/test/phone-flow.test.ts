@@ -208,6 +208,58 @@ describe('the gate', () => {
       expect(again.said).toEqual([L.pinLocked])
     },
   )
+
+  scenario(
+    'W53 with the PIN off (PHONE_PIN_ROLES=none, decision 0023) an enrolled number is admitted on the plain greeting, with a PIN hash or without, and no key is read; every other number is refused as before',
+    async () => {
+      await seedIdentity()
+      // What `none` parses to (W52): no role is asked for a PIN.
+      const off: GateSettings = { ...SETTINGS, policy: { ...POLICY, roles: [] } }
+      const typedAhead = io(['6', '1', '8', '3', '#'])
+      expect(await phoneGate(service(), '0911234567', off, typedAhead)).toMatchObject({
+        kind: 'admitted',
+        pinUsed: false,
+        caller: { identity: { id: IDENTITY }, user: { id: USERS.member.id }, pinRequired: false },
+      })
+      expect(typedAhead.said).toEqual([L.greeting])
+      expect(typedAhead.asked).toBe(0)
+      expect(db.requestsTo('voice_caller_identities', 'PATCH')).toHaveLength(0)
+      expect(logs.some((l) => l.line.includes('"phone gate"') && l.line.includes('"pin_used":false'))).toBe(
+        true,
+      )
+
+      // An enrolment without a PIN is complete when nobody needs one.
+      db.rows('voice_caller_identities')[0]!.pin_hash = null
+      const noHash = io([])
+      expect(await phoneGate(service(), NUMBER, off, noHash)).toMatchObject({
+        kind: 'admitted',
+        pinUsed: false,
+      })
+      expect(noHash.said).toEqual([L.greeting])
+
+      // The number is still the gate: unknown, withheld, inactive and locked numbers get one line.
+      for (const [callerId, reason] of [
+        ['+385917654321', 'unknown'],
+        ['anonymous', 'withheld'],
+      ] as const) {
+        const other = io([])
+        expect(await phoneGate(service(), callerId, off, other)).toEqual({ kind: 'refused', reason })
+        expect(other.said).toEqual([L.refused])
+      }
+      db.rows('voice_caller_identities')[0]!.pin_locked_until = new Date(NOW + 1000).toISOString()
+      const locked = io([])
+      expect(await phoneGate(service(), NUMBER, off, locked)).toEqual({ kind: 'refused', reason: 'locked' })
+      expect(locked.said).toEqual([L.pinLocked])
+      db.rows('voice_caller_identities')[0]!.pin_locked_until = null
+      db.rows('voice_caller_identities')[0]!.active = false
+      const inactive = io([])
+      expect(await phoneGate(service(), NUMBER, off, inactive)).toEqual({
+        kind: 'refused',
+        reason: 'unknown',
+      })
+      expect(inactive.said).toEqual([L.refused])
+    },
+  )
 })
 
 describe('the call’s rows', () => {

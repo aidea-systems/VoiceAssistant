@@ -105,6 +105,16 @@ stored only in `voice_calls` under the 15-minute cap and revoked at hang-up; the
 signing secret. Logs carry a hash of the number, never the number. Open for 11b: a per-number
 attempt counter for unknown numbers so a scan of the number is visible.
 
+**The phone channel without the PIN (decision 0023).** `PHONE_PIN_ROLES=none` switches the PIN
+off for every caller; the default is every role, an empty value is a start-up error, and the
+worker logs `phone pin off` at start. The enrolled number is then the caller's whole identity,
+and a forged caller ID is that caller for the call: mail and calendar read out, Landmark's
+figures under the caller's role, mail sent from the caller's mailbox after a spoken "da". The
+switch goes on only after the inbound trunk accepts SIP from Twilio's addresses alone (`REL-21`;
+without it a request sent straight to the project's SIP endpoint needs no telephone network at
+all); a caller ID forged through the telephone network is not stopped by anything here
+(`VOICE-33`). Tests: `W52`, `W53`.
+
 **Writes (Part 12, decision 0015).** A tool that changes something runs only after the user
 confirmed, and the confirmation is unforgeable: the id that unlocks the write goes to the
 channel in a `confirm` event, never into a tool result, a model request or a log line; the
