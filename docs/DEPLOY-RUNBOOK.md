@@ -364,8 +364,11 @@ lk sip inbound list
 ```
 
 Expect a trunk id (`ST_…`). Record it. Tightening later: `allowedAddresses` with Twilio's
-published signalling IP ranges for the region limits who may send calls for the number; do it
-once the first calls work, from Twilio's current list, never from memory.
+published signalling IP ranges limits who may send calls for the number; do it once the first
+calls work, from Twilio's current list, never from memory. Until then the trunk accepts a call
+from any address, and LiveKit support must enable the field for the project before the list is
+enforced. The steps are in `docs/RELEASE-RUNBOOK.md` → Calls without the keypad PIN, step 1;
+they are required before the PIN is switched off (decision 0023) and worth doing either way.
 
 ### 11.3 The dispatch rule
 

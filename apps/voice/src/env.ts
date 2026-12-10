@@ -16,6 +16,9 @@ const int = (def: number, min: number, max: number) => z.coerce.number().int().m
 /** The voice worker may cache a caller's identity for at most a minute (invariant 7). */
 export const IDENTITY_CACHE_MAX_MS = 60_000
 
+/** The `PHONE_PIN_ROLES` value that names no role: no phone caller is asked for a PIN. */
+export const PHONE_PIN_OFF = 'none'
+
 // The Microsoft token store's settings (Part 13a): the worker refreshes a caller's Outlook token
 // itself from 13b on. All four or none; the redirect URI and the PWA origin are the API's only.
 const MICROSOFT_VARS = ['MS_TENANT_ID', 'MS_CLIENT_ID', 'MS_CLIENT_SECRET', 'INTEGRATIONS_KEY'] as const
@@ -72,7 +75,9 @@ export const voiceEnvSchema = z
     /** Where the JSONL metrics go; defaults to `apps/voice/logs` (gitignored). */
     VOICE_LOGS_DIR: optional,
     /** The phone channel (Part 11). Roles that must enter a keypad PIN, comma-separated; every
-     * role during the pilot (decision 0013). */
+     * role unless set (decision 0013). `none` alone switches the PIN off for every caller: the
+     * enrolled number is then the whole check (decision 0023). An empty value stays an error, so
+     * a blank line in an env file never switches it off. */
     PHONE_PIN_ROLES: z
       .string()
       .trim()
@@ -83,7 +88,11 @@ export const voiceEnvSchema = z
           .map((r) => r.trim())
           .filter(Boolean),
       )
-      .pipe(z.array(z.enum(['admin', 'member'])).min(1)),
+      .pipe(z.array(z.enum(['admin', 'member', PHONE_PIN_OFF])).min(1))
+      .refine((roles) => !roles.includes(PHONE_PIN_OFF) || roles.length === 1, {
+        message: `'${PHONE_PIN_OFF}' stands alone, without a role beside it`,
+      })
+      .transform((roles) => roles.filter((r): r is 'admin' | 'member' => r !== PHONE_PIN_OFF)),
     /** How long the worker waits for the keypad before it re-prompts once, then refuses. */
     PHONE_PIN_TIMEOUT_MS: int(10_000, 1_000, 60_000),
     /** Wrong PINs in a row that lock the number. */
@@ -112,7 +121,11 @@ export const voiceEnvSchema = z
   .superRefine((env, ctx) => {
     if ((env.LANDMARK_API_URL === undefined) !== (env.LANDMARK_ASSISTANT_SECRET === undefined)) {
       const missing = env.LANDMARK_API_URL === undefined ? 'LANDMARK_API_URL' : 'LANDMARK_ASSISTANT_SECRET'
-      ctx.addIssue({ code: 'custom', path: [missing], message: 'required when the other LANDMARK_ variable is set' })
+      ctx.addIssue({
+        code: 'custom',
+        path: [missing],
+        message: 'required when the other LANDMARK_ variable is set',
+      })
     }
     const set = MICROSOFT_VARS.filter((name) => env[name] !== undefined)
     if (set.length > 0 && set.length < MICROSOFT_VARS.length) {

@@ -41,4 +41,20 @@ describe('voice env', () => {
       'INTEGRATIONS_KEY entry 1',
     )
   })
+
+  it("W52 PHONE_PIN_ROLES: every role unless set; 'none' alone names no role (decision 0023); an empty value, 'none' beside a role or an unknown role is refused", () => {
+    const roles = (value?: string) =>
+      parseVoiceEnv({ ...required, ...(value === undefined ? {} : { PHONE_PIN_ROLES: value }) })
+        .PHONE_PIN_ROLES
+    expect(roles()).toEqual(['admin', 'member'])
+    expect(roles('admin')).toEqual(['admin'])
+    expect(roles(' member , admin ')).toEqual(['member', 'admin'])
+    expect(roles('none')).toEqual([])
+    expect(roles(' none ')).toEqual([])
+    // A blank line in an env file must never switch the PIN off.
+    for (const blank of ['', '  ', ',']) expect(() => roles(blank), `"${blank}"`).toThrow('PHONE_PIN_ROLES')
+    expect(() => roles('none,admin')).toThrow("PHONE_PIN_ROLES: 'none' stands alone")
+    expect(() => roles('None')).toThrow('PHONE_PIN_ROLES')
+    expect(() => roles('director')).toThrow('PHONE_PIN_ROLES')
+  })
 })
