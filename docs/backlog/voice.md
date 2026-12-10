@@ -1,10 +1,30 @@
 # Backlog — voice
 
-Ids: VOICE-32 (next free)
+Ids: VOICE-33 (next free)
 
 The voice worker (`apps/voice`) and the spoken sink: adapters, latency, bench.
 
 ## Open
+
+### VOICE-32 · Low · OQ: other people talking near the caller interrupt the agent and become turns
+
+- **Check:** Seen live on 2026-12-01 (phone, session `6bd6d73f…`, the first call made with
+  people talking nearby): Soniox transcribed "Nema šta." and "Evo, ovo je to." as the caller's
+  turns, the agent was cut off mid-word, and it answered with a goodbye; a call a minute later,
+  alone, worked
+- **Where:** the interruption settings tuned for one person in a quiet car (`VAD_THRESHOLD` 0.3,
+  `INTERRUPT_MIN_MS` 50, `INTERRUPT_ON` `vad`, `docs/VOICE.md` → Settings); the trunk's Krisp NC
+  removes noise, not voices
+- **What happens:** 50 ms of nearby speech stops the agent, and nearby speech while it is silent is
+  answered as if the caller said it. In the next call (session `1fcc8b5f…`) a colleague's words
+  took the turn after a reply's read-back, so the caller's "da" never counted; the reply was
+  rightly not sent (only a closed set of yeses confirms, `answers.ts`)
+- **Options, not taken:** LiveKit's voice isolation (Krisp VIVA telephony,
+  `@livekit/agents-plugin-krisp`, `voiceIsolationTelephony()`) removes other speakers but is
+  metered (100 free minutes a month on Build, 1,000 on Ship, then $0.0012/min; checked
+  2026-12-01), and the user decided against an extra cost since calls are mostly made alone in
+  the car; or `VAD_THRESHOLD=0.5`, `INTERRUPT_MIN_MS=300`, `INTERRUPT_ON=stt` (env only), which
+  makes stopping the agent slower in the car and still answers nearby speech
 
 ### VOICE-21 · Low · A UUID the model reads aloud is not scrubbed by `speakable()`
 

@@ -1,10 +1,24 @@
 # Backlog — web
 
-Ids: WEB-18 (next free)
+Ids: WEB-19 (next free)
 
 The PWA (`apps/web`): chat, call, auth, i18n, service worker.
 
 ## Open
+
+### WEB-18 · Medium · An invited user has no way to set a password, and the runbook says to invite
+
+- **Check:** Code reading (found 2026-12-07 preparing the director's account; no invitation was
+  sent to try it)
+- **Where:** `apps/web/src/contexts/AuthContext.tsx` signs in with `signInWithPassword` only, and
+  nothing in `apps/web/src` calls `updateUser` or handles an invite or recovery link;
+  `docs/RELEASE-RUNBOOK.md` → Connecting Outlook, B.3 and G, add users by **Send invitation**
+- **What happens:** the invitation link gives the user one session at most (supabase-js reads it
+  from the URL) and no password, so after a sign-out, an expired session or on a second device
+  the sign-in form refuses them and only the operator can help
+- **Fix direction:** a set-password screen for invite and recovery links, or the runbook says
+  **Add user → Create new user** with a password and **Auto Confirm User** (the workaround until
+  then; the operator hands the password over in person)
 
 ### WEB-17 · Medium · A link the model writes from an email's text is clickable in chat
 
