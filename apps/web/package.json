@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.0",
-    "i18next": "26.4.5",
+    "i18next": "27.2.4",
     "i18next-browser-languagedetector": "8.3.0",
     "livekit-client": "2.24.1",
     "lucide-react": "1.73.0",
