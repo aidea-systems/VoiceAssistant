@@ -23,7 +23,7 @@
     "@va/tools-demo": "workspace:*",
     "@va/tools-landmark": "workspace:*",
     "@va/tools-mail": "workspace:*",
-    "hono": "4.13.18",
+    "hono": "4.13.26",
     "livekit-server-sdk": "2.19.3",
     "zod": "4.6.7"
   },
