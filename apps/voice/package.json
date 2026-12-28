@@ -24,7 +24,7 @@
     "@livekit/agents-plugin-silero": "1.10.0",
     "@livekit/agents-plugin-soniox": "1.10.0",
     "@livekit/rtc-node": "1.2.2",
-    "@supabase/supabase-js": "2.119.0",
+    "@supabase/supabase-js": "2.120.0",
     "@va/core": "workspace:*",
     "@va/db": "workspace:*",
     "@va/integrations": "workspace:*",
@@ -35,6 +35,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   }
 }
